@@ -2,7 +2,8 @@ const { action, erreur } = require('../services/transaction');
 const { repartition } = require('../services/regles');
 const crypto = require('crypto');
 function demo() {
-    if (process.env.NODE_ENV === 'production') {
+    if (process.env.NODE_ENV === 'production' &&
+        process.env.PAYMENT_MODE !== 'simulation') {
         erreur(503, 'Prestataire de paiement non configure');
     }
 }
