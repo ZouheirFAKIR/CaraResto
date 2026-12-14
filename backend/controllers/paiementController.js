@@ -1,12 +1,18 @@
 const { action, erreur } = require('../services/transaction');
 const { repartition } = require('../services/regles');
 const crypto = require('crypto');
+
+
 function demo() {
+    console.log("PAYMENT_MODE:", JSON.stringify(process.env.PAYMENT_MODE));
+
     if (process.env.NODE_ENV === 'production' &&
         process.env.PAYMENT_MODE !== 'simulation') {
         erreur(503, 'Prestataire de paiement non configure');
     }
 }
+
+
 async function commission(conn, id, montant) {
     const taux = Number(process.env.COMMISSION_RATE);
     const sponsor = Number(process.env.SPONSOR_ID);
@@ -65,6 +71,8 @@ const payerEcheance = action(async (req, conn) => {
     return { data: { message: 'Echeance payee (simulation)' } };
 });
 const mesPaiements = action(async (req, conn) => { const [rows] = await conn.query('SELECT p.*,e.idEcheance,e.dateEcheance,e.montant AS montantEcheance,e.statut AS statutEcheance FROM paiement p JOIN reservation r ON r.idReservation=p.idReservation JOIN echeance e ON e.idPaiement=p.idPaiement WHERE r.idClient=?', [req.user.idUtilisateur]); return { data: rows }; });
-const rembourser = action(async (req, conn) => { demo(); const [p] = await conn.query('SELECT * FROM paiement WHERE idPaiement=? FOR UPDATE', [req.params.id]); if (!p.length || p[0].statut !== 'remboursement_demande')
-    erreur(409, 'Remboursement indisponible'); await conn.query("UPDATE paiement SET statut='rembourse' WHERE idPaiement=?", [req.params.id]); await conn.query("UPDATE commission SET statut='annulee' WHERE idEcheance IN (SELECT idEcheance FROM echeance WHERE idPaiement=?)", [req.params.id]); await conn.query("UPDATE echeance SET statut=IF(statut='payee','remboursee','annulee') WHERE idPaiement=?", [req.params.id]); return { data: { message: 'Remboursement simule' } }; });
+const rembourser = action(async (req, conn) => {
+    demo(); const [p] = await conn.query('SELECT * FROM paiement WHERE idPaiement=? FOR UPDATE', [req.params.id]); if (!p.length || p[0].statut !== 'remboursement_demande')
+        erreur(409, 'Remboursement indisponible'); await conn.query("UPDATE paiement SET statut='rembourse' WHERE idPaiement=?", [req.params.id]); await conn.query("UPDATE commission SET statut='annulee' WHERE idEcheance IN (SELECT idEcheance FROM echeance WHERE idPaiement=?)", [req.params.id]); await conn.query("UPDATE echeance SET statut=IF(statut='payee','remboursee','annulee') WHERE idPaiement=?", [req.params.id]); return { data: { message: 'Remboursement simule' } };
+});
 module.exports = { payer, payerEcheance, mesPaiements, rembourser };
