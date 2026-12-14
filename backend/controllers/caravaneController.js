@@ -34,6 +34,8 @@ async function getAllCaravanes(req, res) {
 
         res.status(200).json(caravanes);
     } catch (error) {
+        console.error("Erreur MySQL:", error.code, error.message);
+
         res.status(500).json({
             message: "Erreur serveur"
         });
