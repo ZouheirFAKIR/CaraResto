@@ -7,7 +7,13 @@ const db = mysql.createPool({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     dateStrings: true,
-    ...(process.env.DB_SSL_CA ? {ssl:{ca:process.env.DB_SSL_CA.replace(/\\n/g,"\n"),rejectUnauthorized:true}} : {})
+
+    ...(process.env.DB_SSL_CA ? {
+        ssl: {
+            ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n"),
+            rejectUnauthorized: true
+        }
+    } : {})
 });
 
 module.exports = db;
