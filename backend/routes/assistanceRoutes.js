@@ -1,8 +1,12 @@
-const router = require('express').Router();
-const c = require('../controllers/assistanceController');
-const { authenticate, authorize } = require('../middleware/authMiddleware');
-router.post('/', authenticate, authorize('client'), c.creer);
-router.get('/', authenticate, authorize('client', 'administrateur', 'technicien'), c.liste);
-router.patch('/:id/affecter', authenticate, authorize('administrateur'), c.affecter);
-router.patch('/:id/cloturer', authenticate, authorize('administrateur', 'technicien'), c.cloturer);
+// Support et assistance (Zakaria)
+// Adresse de base : /api/assistance
+const router = require("express").Router();
+const c = require("../controllers/assistanceController");
+const { verifierConnexion, connexionFacultative, verifierRole } = require("../middleware/authMiddleware");
+
+router.post("/", connexionFacultative, c.creer); // Formulaire « Écrivez-nous » (visiteur ou client)
+router.get("/", verifierConnexion, verifierRole("client", "administrateur", "technicien"), c.liste);
+router.patch("/:id/affecter", verifierConnexion, verifierRole("administrateur"), c.affecter); // Affecter à un technicien
+router.patch("/:id/cloturer", verifierConnexion, verifierRole("administrateur", "technicien"), c.cloturer);
+
 module.exports = router;

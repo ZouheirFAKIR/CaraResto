@@ -1,17 +1,15 @@
 const db = require("../config/db");
 
-async function getAllCategories(req, res) {
+async function listerCategories(req, res) {
     try {
-        const [categories] = await db.query(
-            "SELECT * FROM categorie WHERE actif = TRUE"
-        );
+        const [categories] = await db.query("SELECT * FROM categorie WHERE actif = TRUE");
 
         res.status(200).json(categories);
     } catch (error) {
         res.status(500).json({
-            message: "Erreur serveur"
+            message: "Un problème est survenu. Réessayez."
         });
     }
 }
 
-module.exports = { getAllCategories };
+module.exports = { listerCategories };

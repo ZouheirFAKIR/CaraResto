@@ -1,10 +1,8 @@
-const express = require("express");
-const router = express.Router();
+// Catégories pour les filtres du catalogue (Khadija)
+// Adresse de base : /api/categories
+const router = require("express").Router();
+const { listerCategories } = require("../controllers/categorieController");
 
-const {
-    getAllCategories
-} = require("../controllers/categorieController");
-
-router.get("/", getAllCategories);
+router.get("/", listerCategories);
 
 module.exports = router;

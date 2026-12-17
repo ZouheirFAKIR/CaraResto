@@ -1,26 +1,15 @@
-const express = require("express");
-const router = express.Router();
+// Comptes et connexion (Aboubakar) ; déconnexion (Ornella)
+// Adresse de base : /api/auth
+const router = require("express").Router();
+const { inscription, connexion, profil, deconnexion } = require("../controllers/authController");
+const { motDePasseOublie, reinitialiser } = require("../controllers/resetController");
+const { verifierConnexion } = require("../middleware/authMiddleware");
 
-const {
-    register,
-    login,
-    getProfile,
-    logout
-} = require("../controllers/authController");
+router.post("/inscription", inscription); // Créer un compte
+router.post("/connexion", connexion); // Se connecter
+router.get("/moi", verifierConnexion, profil); // Qui est connecté ?
+router.post("/deconnexion", verifierConnexion, deconnexion); // Se déconnecter
+router.post("/mot-de-passe-oublie", motDePasseOublie); // Écran 1 : demander le lien
+router.post("/reinitialisation", reinitialiser); // Écran 2 : choisir le nouveau mot de passe
 
-const {
-    authenticate
-} = require("../middleware/authMiddleware");
-
-// Routes publiques
-router.post("/register", register);
-router.post("/login", login);
-
-// Routes protegees
-router.get("/profile", authenticate, getProfile);
-router.post("/logout", authenticate, logout);
-
-const {oublier,reset}=require('../controllers/resetController');
-router.post('/forgot-password',oublier);
-router.post('/reset-password',reset);
 module.exports = router;

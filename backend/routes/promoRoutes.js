@@ -1,8 +1,8 @@
-const router = require('express').Router();
-const c = require('../controllers/promoController');
-const { authenticate, authorize } = require('../middleware/authMiddleware');
-router.get('/verifier/:code', c.verifier);
-router.get('/', authenticate, authorize('administrateur'), c.liste);
-router.post('/', authenticate, authorize('administrateur'), c.creer);
-router.delete('/:id', authenticate, authorize('administrateur'), c.desactiver);
+// Code promo de la page Réservation et paiement (Fati)
+// Adresse de base : /api/codes-promo
+const router = require("express").Router();
+const { verifier } = require("../controllers/promoController");
+
+router.get("/verifier/:code", verifier); // Bouton « Appliquer »
+
 module.exports = router;

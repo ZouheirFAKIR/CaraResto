@@ -1,71 +1,198 @@
-import React,{useState,useEffect,createContext,useContext} from 'react';
-import {Routes,Route,Link,NavLink,useNavigate,useParams,useSearchParams} from 'react-router-dom';import {api} from './api';
-import {Truck,MapPin,ShieldCheck,Headset,CalendarDays,ArrowRight,Utensils,Search,SlidersHorizontal,CreditCard,Settings,Target,Heart,CheckCircle,UserRound,LockKeyhole,LogOut,LayoutDashboard,Tag,Package,Percent,Handshake,Plus,X,Pencil,Receipt,ArrowLeft} from 'lucide-react';
-const Auth=createContext();const money=n=>`${Number(n||0).toLocaleString('fr-MA')} MAD`;const today=()=>new Date().toISOString().slice(0,10);
-function useData(path){const [data,setData]=useState([]),[error,setError]=useState('');const load=()=>{setError('');api(path).then(setData).catch(e=>setError(e.message))};useEffect(load,[path]);return {data,error,load};}
-function Notice({error,message}){return <>{error&&<p className="error">{error}</p>}{message&&<p className="success">{message}</p>}</>}
-function Field({name,label,type='text',value,onChange,required=true,options,defaultValue}){return <label>{label}{options?<select name={name} defaultValue={defaultValue} value={value} onChange={onChange} required={required}><option value="">Choisir</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:<input name={name} type={type} defaultValue={defaultValue} step={type==='number'?'any':undefined} value={value} onChange={onChange} required={required}/>}</label>}
-function Form({fields,onSubmit,button='Valider',initial={},children}){const [error,E]=useState(''),[message,M]=useState(''),[busy,B]=useState(false);return <form onSubmit={async e=>{e.preventDefault();B(true);E('');M('');try{const data=Object.fromEntries(new FormData(e.currentTarget));for(const f of fields)if(f.type==='number'||f.numeric)data[f.name]=Number(data[f.name]);const r=await onSubmit(data);M(r?.message||'Opération réussie');}catch(e){E(e.message)}finally{B(false)}}}>{fields.map(f=><Field key={f.name} {...f} defaultValue={initial[f.name]??''} />)}{children}<Notice error={error} message={message}/><button disabled={busy}>{busy?'Patientez…':button}</button></form>}
-// ===== PAGE : HEADER =====
-function Header(){const {user,logout}=useContext(Auth);return <header><div className="nav"><Link className="brand" to="/"><img src="/brand.png" alt=""/> CARA’RESTO</Link><nav><NavLink to="/" end>Accueil</NavLink><NavLink to="/catalogue">Catalogue</NavLink><NavLink to="/a-propos">À propos</NavLink><NavLink to="/assistance">Assistance</NavLink>{user?.role==='client'&&<NavLink to="/mes-reservations">Mes réservations</NavLink>}{user?.role==='administrateur'&&<NavLink to="/admin">Administration</NavLink>}</nav>{user?<button className="logout-button" onClick={logout}><LogOut size={17}/> Déconnexion</button>:<Link className="btn" to="/connexion">Se connecter</Link>}</div></header>}
-// ===== PAGE : FOOTER =====
-function Footer(){return <footer><div className="wrap foot"><div><Link className="brand" to="/"><img src="/brand.png" alt=""/> CARA’RESTO</Link><p>La restauration mobile, simple, flexible et accessible au Maroc.</p></div><div><h3>Navigation</h3><Link to="/">Accueil</Link><Link to="/catalogue">Catalogue</Link><Link to="/a-propos">À propos</Link><Link to="/assistance">Assistance</Link></div><div><h3>Informations</h3><Link to="/confidentialite">Confidentialité</Link><Link to="/connexion">Espace client</Link></div><div><h3>Votre projet</h3><p><MapPin size={15}/> Maroc</p><Link to="/assistance"><Headset size={15}/> Contacter notre équipe</Link><Link to="/catalogue"><Truck size={15}/> Trouver une caravane</Link></div></div><div className="wrap copyright">© 2026 Cara’Resto. Tous droits réservés. <span>Conçu avec passion au Maroc.</span></div></footer>}
-function photo(c){if(/test/i.test(c.nom||''))return '/snack-alt.webp';return /caf/i.test(c.categorie||c.nom||'')?'/cafe.webp':/cr[eèê]p/i.test(c.categorie||c.nom||'')?'/crepe.webp':'/snack.webp'}
-function Cards({items}){return <div className="cards">{items.map(c=><article className="card" key={c.idCaravane}><div className="card-photo"><img src={photo(c)} alt={"Illustration de la catégorie " + (c.categorie || c.nom)} loading="lazy"/><span className="tag">{c.statut}</span></div><div className="pad"><h3>{c.nom}</h3><p className="description">{c.description}</p><div className="card-meta"><span><MapPin size={15}/>{c.ville}</span><span><Utensils size={15}/>{c.categorie}</span></div><div className="card-bottom"><strong>{c.prixJournalier?money(c.prixJournalier):'Tarif à confirmer'} {c.prixJournalier&&<small>/ jour</small>}</strong><Link className="arrow" aria-label={'Voir '+c.nom} to={'/caravane/'+c.idCaravane}><ArrowRight size={20}/></Link></div></div></article>)}</div>}
-function Hero({label,title,text,home=false,image,alt,variant=''}){return <section className={'hero '+(home?'hero-home':'hero-small editorial-banner '+variant)}><div className="hero-content"><span className="eyebrow line">{label}</span><h1>{title}</h1><p>{text}</p>{home&&<div className="actions"><Link className="btn" to="/catalogue"><CalendarDays size={17}/> Réserver une caravane <ArrowRight size={16}/></Link><a className="btn outline" href="#catalogue">Découvrir</a></div>}</div><div className="hero-photo"><img src={home?'/hero.webp':image} alt={home?'Caravane restaurant au Maroc':alt}/></div></section>}
-function HelpStrip(){return <section className="wrap help-strip"><Headset size={38} strokeWidth={1.5}/><div><h2>Besoin d’un conseil ?</h2><p>Notre équipe vous accompagne dans le choix de votre caravane.</p></div><Link className="btn outline" to="/assistance"><Headset size={18}/> Contacter l’assistance <ArrowRight size={16}/></Link></section>}
-// ===== PAGE : HOME =====
-function Home() {
-  const {data,error}=useData('/caravanes');
-  const items=Array.isArray(data)?data.filter(c=>String(c.statut).toLowerCase()==='disponible').filter((c,i,a)=>a.findIndex(x=>x.categorie===c.categorie)===i).slice(0,3):[];
-  return <main className="cr-home">
-    <section className="cr-shell cr-hero">
-      <div className="cr-intro">
-        <span className="cr-kicker">LA RESTAURATION MOBILE AU MAROC</span>
-        <h1>Votre cuisine,<br/>sans frontières<span>.</span></h1>
-        <p>Donnez vie à vos ambitions culinaires. Découvrez nos caravanes équipées et adaptées à votre activité.</p>
-        <div className="cr-actions"><Link className="btn" to="/catalogue">Explorer le catalogue <ArrowRight size={17}/></Link><Link to="/a-propos">Découvrir Cara’Resto <ArrowRight size={15}/></Link></div>
-        <small><MapPin size={15}/> Une solution de restauration mobile au Maroc</small>
-      </div>
-      <div className="cr-visual"><img src="/hero.webp" alt="Caravane de restauration" fetchPriority="high"/><div className="cr-caption"><Truck size={25}/><div><strong>Votre projet prend la route.</strong><small>Découvrez la restauration mobile.</small></div></div></div>
-    </section>
-    <section className="cr-shell cr-benefits">{[[Truck,'Caravanes équipées','Un espace adapté à votre activité.'],[CalendarDays,'Location flexible','Réservez selon vos besoins.'],[ShieldCheck,'Service fiable','Un accompagnement à chaque étape.'],[Headset,'Assistance dédiée','Une équipe à votre écoute.']].map(([Icon,title,text])=><article key={title}><i><Icon size={23}/></i><div><h3>{title}</h3><p>{text}</p></div></article>)}</section>
-    <section className="cr-shell cr-selection" id="catalogue"><div className="cr-heading"><div><span className="cr-kicker">NOTRE SÉLECTION</span><h2>À chaque projet, sa caravane.</h2><p>Du café de quartier au snack événementiel, comparez les modèles, les équipements et les tarifs pour choisir votre espace de travail.</p></div><Link className="btn outline" to="/catalogue">Tout le catalogue <ArrowRight size={16}/></Link></div><Notice error={error}/><Cards items={items}/>{!error&&!items.length&&<p>Aucune caravane à afficher pour le moment.</p>}</section>
-    <section className="cr-process"><div className="cr-shell"><span className="cr-kicker">SIMPLE ET PRATIQUE</span><h2>Votre projet en trois étapes.</h2><p>Du premier choix à la confirmation, gérez votre location en ligne et retrouvez vos réservations dans votre espace client.</p><div className="cr-steps">{[[Search,'Choisissez votre caravane','Explorez le catalogue et trouvez le modèle adapté.'],[CalendarDays,'Planifiez votre réservation','Sélectionnez vos dates et vérifiez la disponibilité.'],[CheckCircle,'Confirmez votre location','Finalisez votre réservation depuis votre espace personnel.']].map(([Icon,title,text],i)=><article key={title}><span>0{i+1}</span><Icon size={27}/><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>
-    <section className="cr-shell cr-promo"><div><span className="cr-kicker">L’AVENTURE COMMENCE ICI</span><h2>De grandes idées.<br/>De nouvelles possibilités.</h2><p>Transformez votre passion culinaire en un projet concret.</p><Link className="btn gold" to="/catalogue">Trouver ma caravane <ArrowRight size={17}/></Link></div><div className="cr-art"><img src="/chef.webp" alt="Préparation culinaire dans une cuisine mobile" loading="lazy"/></div></section>
-    <section className="cr-shell cr-support"><Headset size={30}/><div><h3>Une question sur votre location ?</h3><p>Notre équipe est là pour vous accompagner.</p></div><Link className="btn outline" to="/assistance">Contacter l’assistance <ArrowRight size={16}/></Link></section>
-  </main>;
-}
-// ===== PAGE : CATALOGUE =====
-function Catalogue(){const {data,error}=useData('/caravanes');const [q,Q]=useState(''),[cat,C]=useState(''),[zone,Z]=useState(''),[status,S]=useState(''),[sort,T]=useState('');const all=Array.isArray(data)?data:[];const categories=[...new Set(all.map(c=>c.categorie).filter(Boolean))];const cities=[...new Set(all.map(c=>c.ville).filter(Boolean))];const statuses=[...new Set(all.map(c=>c.statut).filter(Boolean))];const filtered=all.filter(c=>[c.nom,c.categorie,c.ville].join(' ').toLowerCase().includes(q.toLowerCase())&&(!cat||c.categorie===cat)&&(!zone||c.ville===zone)&&(!status||c.statut===status));if(sort)filtered.sort((a,b)=>(Number(a.prixJournalier)-Number(b.prixJournalier))*(sort==='asc'?1:-1));return <main><Hero variant="catalog-banner" image="/event.png" alt="Caravanes de restauration lors d’un événement" label="NOTRE CATALOGUE" title={<>Catalogue des<br/>caravanes</>} text="Découvrez notre sélection de caravanes modernes, équipées et prêtes pour votre activité."/><section className="wrap section"><div className="catalog-tools"><label className="search"><Search size={18}/><input aria-label="Rechercher" placeholder="Rechercher une caravane…" value={q} onChange={e=>Q(e.target.value)}/></label><div className="chips">{['',...categories].map(x=><button key={x} className={cat===x?'':'outline'} onClick={()=>C(x)}>{x||'Toutes'}</button>)}</div></div><div className="catalog-layout"><aside className="filter-panel"><h3><SlidersHorizontal size={18}/> Filtres</h3>{[['Catégorie',cat,C,categories],['Ville',zone,Z,cities],['Statut',status,S,statuses]].map(([title,value,set,options])=><fieldset key={title}><legend>{title}</legend>{options.map(x=><label className="check" key={x}><input type="checkbox" checked={value===x} onChange={()=>set(value===x?'':x)}/>{x}</label>)}</fieldset>)}<button className="outline" onClick={()=>{Q('');C('');Z('');S('');T('')}}>Réinitialiser</button></aside><div><div className="between resultbar"><strong>{filtered.length} caravane(s) trouvée(s)</strong><select aria-label="Trier" value={sort} onChange={e=>T(e.target.value)}><option value="">Trier par défaut</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select></div><Notice error={error}/><Cards items={filtered}/>{!error&&!filtered.length&&<div className="empty"><Search/><h3>Aucun résultat</h3><p>Essayez de modifier vos filtres.</p></div>}</div></div></section><HelpStrip/></main>}
-// ===== PAGE : DETAIL =====
-function Detail(){const {id}=useParams(),{data:c,error}=useData('/caravanes/'+id),{data:eq}=useData('/caravanes/'+id+'/equipements');return <main className="wrap section split"><img className="detailimg" src={photo(c)} alt="Illustration de la catégorie de caravane"/><div><Notice error={error}/><h1>{c.nom}</h1><p>{c.description}</p><p>{c.ville} · {c.capacite} personnes</p><h2>{money(c.prixJournalier)} / jour</h2><h3>Équipements</h3>{eq.map(e=><p key={e.idEquipement}>{e.nom} × {e.quantite}</p>)}<Link className="btn" to={'/reservation/'+id}>Réserver</Link></div></main>}
-const f=(name,label,type='text',required=true)=>({name,label,type,required});const dates=[f('dateDebut','Date de début','date'),f('dateFin','Date de fin','date'),f('lieu','Lieu de location')];
-// ===== PAGE : PANEL =====
-function Panel({title,children}){const auth=["Bienvenue !","Créer un compte","Mot de passe oublié"].includes(title);return <main className={"wrap auth-layout "+(auth?"auth-full":"")}><aside className={'auth-art '+(!auth?'transaction-art':'')}>{auth?<img className="auth-illustration" src={title==='Créer un compte'?'/register.webp':title==='Mot de passe oublié'?'/market.webp':'/login.webp'} alt="La restauration mobile au Maroc"/>:<img className="auth-illustration" src={title.includes("Paiement")?"/kitchen.webp":"/snack.webp"} alt="Caravane de restauration"/>}<div><span className="eyebrow">CARA’RESTO / ESPACE CLIENT</span><h2>{auth?'La route commence ici.':'Votre projet, étape par étape.'}</h2><p>{auth?'Retrouvez vos réservations et donnez vie à votre projet.':'Gérez votre location depuis votre espace personnel.'}</p></div></aside><div className="panel"><i className="icon-tile">{auth?<UserRound/>:<ShieldCheck/>}</i><span className="eyebrow">ESPACE CARA’RESTO</span><h1>{title}</h1>{children}</div></main>}
-// ===== PAGE : LOGIN =====
-function Login({register=false}){const {setUser}=useContext(Auth),nav=useNavigate();return <Panel title={register?'Créer un compte':'Bienvenue !'}><Form key={String(register)} fields={[...(register?[f('nom','Nom'),f('prenom','Prénom'),f('telephone','Téléphone','tel')]:[]),f('email','Adresse e-mail','email'),f('motDePasse','Mot de passe','password')]} button={register?'Créer mon compte':'Se connecter'} onSubmit={async d=>{if(register){await api('/auth/register','POST',d);nav('/connexion');return}d.rememberMe=d.rememberMe==='on';const r=await api('/auth/login','POST',d);const storage=d.rememberMe?localStorage:sessionStorage;storage.setItem('token',r.token);storage.setItem('user',JSON.stringify(r.utilisateur));setUser(r.utilisateur);nav(r.utilisateur.role==='administrateur'?'/admin':'/catalogue')}}>{!register&&<label className="check"><input type="checkbox" name="rememberMe"/> Rester connecté</label>}</Form><p><Link to={register?'/connexion':'/inscription'}>{register?'Déjà inscrit ? Se connecter':'Créer un compte'}</Link></p>{!register&&<Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>}</Panel>}
-// ===== PAGE : RESET =====
-function Reset(){const [token,T]=useState('');return <Panel title="Mot de passe oublié"><Form fields={[f('email','Adresse e-mail','email')]} button="Demander un lien" onSubmit={async d=>{const r=await api('/auth/forgot-password','POST',d);T(r.tokenTest||'');return r}}/>{token&&<><p>Simulation locale uniquement.</p><Form fields={[f('motDePasse','Nouveau mot de passe','password')]} onSubmit={d=>api('/auth/reset-password','POST',{...d,token})}/></>}</Panel>}
-function Guard({children,roles}){const {user}=useContext(Auth);return !user?<Panel title="Connexion requise"><Link className="btn" to="/connexion">Se connecter</Link></Panel>:roles&&!roles.includes(user.role)?<main className="wrap access-page"><div className="access-card"><i className="icon-tile"><LockKeyhole size={28}/></i><span className="eyebrow">ACCÈS RESTREINT</span><h1>Cette page est réservée à un autre espace.</h1><p>Votre compte ne dispose pas des droits nécessaires pour accéder à cette page.</p><Link className="btn" to={user.role==='administrateur'?'/admin':'/catalogue'}><ArrowLeft size={17}/> Retour à mon espace</Link></div></main>:children}
-// ===== PAGE : RESERVATION =====
-function Reservation(){const {id}=useParams(),nav=useNavigate();return <Panel title="Réserver une caravane"><Form fields={[...dates,f('codePromo','Code promotionnel','text',false)]} button="Vérifier et réserver" onSubmit={async d=>{const a=await api('/reservations/disponibilite?'+new URLSearchParams({idCaravane:id,dateDebut:d.dateDebut,dateFin:d.dateFin}));if(!a.disponible)throw Error('Caravane indisponible');const r=await api('/reservations','POST',{...d,idCaravane:Number(id)});nav('/paiement/'+r.idReservation);return r}}/></Panel>}
-// ===== PAGE : PAYMENT =====
-function Payment(){const {id}=useParams(),nav=useNavigate();return <Panel title="Paiement de la réservation"><p>Mode simulation — aucun débit réel.</p><Form fields={[{name:'nbEcheances',label:'Nombre de versements',numeric:true,options:[1,2,3].map(n=>({value:n,label:n+' versement(s)'}))}]} button="Confirmer le paiement" onSubmit={async d=>{const r=await api('/paiements','POST',{idReservation:Number(id),nbEcheances:d.nbEcheances,conditionsAcceptees:d.conditions==='on'});nav('/mes-reservations');return r}}><label className="check"><input type="checkbox" name="conditions" required/> J’accepte les conditions de location.</label></Form></Panel>}
-function Action({label,run,refresh}){const [err,E]=useState('');return <><button className="outline" onClick={async()=>{E('');try{await run();refresh?.()}catch(e){E(e.message)}}}>{label}</button><Notice error={err}/></>}
-// ===== PAGE : RESERVATIONS =====
-function Reservations(){const {data,error,load}=useData('/reservations/mes-reservations'),p=useData('/paiements/mes-paiements');const [edit,S]=useState(null);return <main className="wrap section"><div className="page-intro"><span className="eyebrow">ESPACE CLIENT</span><h1>Mes réservations</h1><p>Retrouvez vos locations et suivez vos échéances.</p></div>{!data.length&&!error&&<div className="empty"><CalendarDays/><h3>Aucune réservation</h3><Link className="btn" to="/catalogue">Explorer le catalogue</Link></div>}<Notice error={error}/>{data.map(r=><article className="record" key={r.idReservation}><div><h3>{r.caravane}</h3><p>{r.dateDebut} → {r.dateFin} · {money(r.prixTotal)}</p><span className="tag">{r.statut}</span></div><div className="actions">{r.statut==='en_attente'&&<><Link className="btn" to={'/paiement/'+r.idReservation}>Payer</Link><button className="outline" onClick={()=>S(r.idReservation)}>Modifier</button></>}{['en_attente','confirmee'].includes(r.statut)&&<Action label="Annuler" run={()=>api('/reservations/'+r.idReservation+'/annuler','PATCH')} refresh={load}/>}</div>{edit===r.idReservation&&<Form fields={dates} initial={r} onSubmit={async d=>{const x=await api('/reservations/'+edit,'PUT',d);S(null);load();return x}}/>}</article>)}<h2>Mes échéances</h2><Notice error={p.error}/>{p.data.map(e=><article className="record" key={e.idEcheance}><p>{e.dateEcheance} · {money(e.montantEcheance)} · {e.statutEcheance}</p>{e.statutEcheance==='en_attente'&&<Action label="Payer" run={()=>api('/paiements/echeances/'+e.idEcheance,'POST')} refresh={p.load}/>}</article>)}</main>}
-// ===== PAGE : SUPPORT =====
-function Support(){const {user}=useContext(Auth);const [q,Q]=useState('');const questions=[['Comment réserver une caravane ?','Choisissez une caravane, connectez-vous et indiquez vos dates de location.'],['Quels équipements sont inclus ?','Consultez la fiche de chaque caravane pour connaître ses équipements.'],['Puis-je payer en plusieurs fois ?','Le paiement en plusieurs échéances est disponible sous conditions, selon la date de début.'],['Comment modifier ma réservation ?','Consultez Mes réservations pour vérifier les options disponibles.'],['Comment signaler un problème technique ?','Connectez-vous et envoyez une demande à notre équipe.']];return <main className="wrap section"><section className="support-hero"><div><span className="eyebrow">CENTRE D’ASSISTANCE</span><h1>Comment pouvons-nous vous aider ?</h1><p>Retrouvez les réponses à vos questions et contactez notre équipe.</p><input aria-label="Rechercher une réponse" placeholder="Rechercher une réponse…" value={q} onChange={e=>Q(e.target.value)}/></div><div className="support-visual"><img src="/assistance.webp" alt="Équipe d’assistance"/><span>À votre écoute, à chaque étape.</span></div></section><div className="support-grid">{[['01','Réservations','Dates, disponibilité et modifications.'],['02','Caravanes','Équipements et tarifs.'],['03','Paiement','Échéances et remboursements.'],['04','Support technique','Signaler un problème.']].map(([n,t,d])=><article key={n}><i className="icon-tile">{n==='01'?<CalendarDays/>:n==='02'?<Truck/>:n==='03'?<CreditCard/>:<Settings/>}</i><h3>{t}</h3><p>{d}</p></article>)}</div><div className="support-bottom"><section className="faq"><h2>Questions fréquentes</h2>{questions.filter(x=>x.join(' ').toLowerCase().includes(q.toLowerCase())).map(([a,b])=><details key={a}><summary>{a}</summary><p>{b}</p></details>)}</section><aside className="support-contact"><h3>Besoin d’une aide personnalisée ?</h3><p>Envoyez une demande depuis votre espace client.</p>{!user&&<Link className="btn" to="/connexion">Se connecter →</Link>}</aside></div>{user&&<Tickets/>}</main>}
-function Tickets(){const {user}=useContext(Auth),{data,error,load}=useData('/assistance');return <><div className="panel">{user.role==='client'&&<Form fields={[f('sujet','Sujet'),f('description','Description'),f('idReservation','Numéro de réservation (facultatif)','number',false)]} onSubmit={async d=>{if(!d.idReservation)delete d.idReservation;const r=await api('/assistance','POST',d);load();return r}}/>}</div><Notice error={error}/>{data.map(t=><article className="record" key={t.idDemande}><div><h3>{t.sujet}</h3><p>{t.description}</p><span className="tag">{t.statut}</span></div>{user.role==='administrateur'&&<Form fields={[f('idTechnicien','ID technicien','number')]} onSubmit={async d=>{const r=await api('/assistance/'+t.idDemande+'/affecter','PATCH',d);load();return r}}/>}{user.role!=='client'&&<Action label="Clôturer" run={()=>api('/assistance/'+t.idDemande+'/cloturer','PATCH')} refresh={load}/>}</article>)}</>}
-const configs={caravanes:{id:'idCaravane',fields:[f('nom','Nom'),f('description','Description'),f('immatriculation','Immatriculation'),f('capacite','Capacité','number'),f('idCategorie','ID catégorie','number'),f('idZone','ID zone','number')]},tarifs:{id:'idTarif',fields:[f('prixJournalier','Prix journalier','number'),f('dateDebutValidite','Début','date'),f('dateFinValidite','Fin','date',false),f('idCaravane','ID caravane','number')]},equipements:{id:'idEquipement',fields:[f('nom','Nom'),f('description','Description')]},promos:{id:'idCodePromo',fields:[f('code','Code'),{name:'typeReduction',label:'Type',options:[{value:'pourcentage',label:'Pourcentage'},{value:'fixe',label:'Fixe'}]},f('valeurReduction','Valeur','number'),f('dateDebutValidite','Début','date'),f('dateExpiration','Expiration','date')]},sponsors:{id:'idSponsor',fields:[f('nom','Nom')]}};
-// ===== PAGE : ADMIN =====
-const adminTabs=[['caravanes','Caravanes',Truck],['tarifs','Tarifs',Tag],['equipements','Équipements',Package],['promos','Promotions',Percent],['sponsors','Sponsors',Handshake],['reservations','Réservations',CalendarDays],['sponsors/commissions','Commissions',Receipt],['assistance','Assistance',Headset]];
-const adminLabels={idCaravane:'Caravane',idReservation:'Réservation',idCategorie:'Catégorie (ID)',idZone:'Zone (ID)',idUtilisateur:'Client (ID)',idSponsor:'Sponsor (ID)',idTarif:'Tarif',idEquipement:'Équipement',idCodePromo:'Promotion',idCommission:'Commission',nom:'Nom',prenom:'Prénom',prixJournalier:'Prix / jour',prixTotal:'Total',dateDebut:'Début',dateFin:'Fin',dateDebutValidite:'Début de validité',dateFinValidite:'Fin de validité',statut:'Statut',capacite:'Capacité',immatriculation:'Immatriculation',categorie:'Catégorie',zone:'Zone',ville:'Ville',description:'Description',montantCommission:'Commission',tauxCommission:'Taux',dateCommission:'Date',caravane:'Caravane',sponsor:'Sponsor'};
-function Admin(){const [tab,T]=useState('caravanes');const current=adminTabs.find(x=>x[0]===tab);return <main className="admin-shell"><aside className="admin-sidebar"><div className="admin-brand"><LayoutDashboard size={22}/><div><strong>Espace de gestion</strong><small>Administration</small></div></div><span className="admin-caption">GESTION</span>{adminTabs.map(([key,label,Icon])=><button key={key} className={tab===key?'selected':''} onClick={()=>T(key)}><Icon size={19}/>{label}</button>)}<Link to="/catalogue"><ArrowLeft size={17}/> Voir le catalogue</Link></aside><section className="admin-work"><div className="admin-heading"><span className="eyebrow">ADMINISTRATION / {current[1]}</span><h1>{current[1]}</h1><p>Consultez et gérez les informations de votre plateforme.</p></div>{tab==='assistance'?<Tickets/>:<AdminList key={tab} tab={tab}/>}</section></main>}
-function AdminList({tab}){const {data,error,load}=useData('/'+tab),cfg=configs[tab],[edit,E]=useState(null),[open,O]=useState(false),[query,Q]=useState('');const rows=Array.isArray(data)?data:[];const filtered=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(query.toLowerCase()));const keys=Object.keys(rows[0]||{}).filter(k=>!['motDePasseHash','resetHash','resetExpiration','jetonHash'].includes(k));const title=adminTabs.find(x=>x[0]===tab)[1];return <><Notice error={error}/><div className="admin-toolbar"><div><h2>Liste des {title.toLowerCase()}</h2><small>{rows.length} enregistrement(s)</small></div><div className="admin-tools"><label className="search"><Search size={17}/><input aria-label="Rechercher" placeholder="Rechercher…" value={query} onChange={e=>Q(e.target.value)}/></label>{cfg&&<button onClick={()=>{E(null);O(!open)}}>{open?<X size={17}/>:<Plus size={17}/>} {open?'Fermer':'Ajouter'}</button>}</div></div>{cfg&&open&&<div className="admin-form"><h2>{edit?'Modifier':'Nouvel enregistrement'}</h2><Form key={edit||'new'} fields={cfg.fields} initial={rows.find(r=>r[cfg.id]===edit)||{}} onSubmit={async d=>{if(d.dateFinValidite==='')d.dateFinValidite=null;const r=await api('/'+tab+(edit?'/'+edit:''),edit?'PUT':'POST',d);E(null);O(false);load();return r}}/></div>}<div className="tablebox admin-table">{filtered.length?<table><thead><tr>{keys.map(k=><th key={k}>{adminLabels[k]||k.replace(/([a-z])([A-Z])/g,'$1 $2')}</th>)}{cfg&&<th>Actions</th>}</tr></thead><tbody>{filtered.map((r,i)=><tr key={i}>{keys.map(k=><td key={k}>{k.toLowerCase().includes('statut')?<span className="tag">{String(r[k]??'—').replaceAll('_',' ')}</span>:String(r[k]??'—')}</td>)}{cfg&&<td><div className="admin-row-actions">{['caravanes','tarifs','equipements'].includes(tab)&&<button className="outline" onClick={()=>{E(r[cfg.id]);O(true)}}><Pencil size={14}/> Modifier</button>}{tab!=='sponsors'&&<Action label="Supprimer" run={()=>window.confirm('Confirmer la suppression ?')?api('/'+tab+'/'+r[cfg.id],'DELETE'):Promise.resolve()} refresh={load}/>}</div></td>}</tr>)}</tbody></table>:<div className="admin-empty"><Package size={30}/><h3>Aucun résultat</h3><p>Les enregistrements disponibles apparaîtront ici.</p></div>}</div></>}
+// Liste des pages de l'application : une adresse = une page du cahier des charges.
+import React, { useEffect, useRef, useState } from "react";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { api } from "./api";
+import { ContexteConnexion, useConnexion, Message } from "./composants/commun";
+import EnTete from "./composants/EnTete";
+import PiedDePage from "./composants/PiedDePage";
 
-function About(){return <main><Hero variant="about-banner" image="/hero.png" alt="Service de restauration mobile en ville" label="À PROPOS DE CARA’RESTO" title={<>La restauration mobile,<br/>au cœur du Maroc.</>} text="Nous facilitons la location de caravanes de restauration pour donner vie à vos projets culinaires."/><section className="wrap section"><div className="center"><span className="eyebrow pill">NOTRE APPROCHE</span><h2>De votre idée à votre activité</h2><p>Un parcours simple pour entreprendre avec flexibilité.</p></div><div className="steps">{[[Search,'Explorez','Découvrez les caravanes.'],[CalendarDays,'Planifiez','Choisissez vos dates.'],[CheckCircle,'Réservez','Confirmez votre réservation.'],[Truck,'Lancez-vous','Développez votre activité.']].map(([Icon,t,d])=><article key={t}><i className="icon-tile"><Icon/></i><h3>{t}</h3><p>{d}</p></article>)}</div></section><section className="wrap mission"><img src="/about.webp" alt="Chef dans une cuisine professionnelle"/><div><Target/><h2>Notre mission</h2><p>Rendre la restauration mobile accessible grâce à des caravanes équipées et une réservation simple. Notre plateforme réunit le catalogue, les disponibilités et le suivi des locations dans un même espace.</p><Heart/><h2>Notre vision</h2><p>Accompagner les entrepreneurs dans le développement de leurs projets culinaires au Maroc.</p></div></section><section className="wrap about-story"><div><span className="eyebrow">POUR QUI ?</span><h2>Un espace pour chaque ambition.</h2><p>Cara’Resto s’adresse aux porteurs de projets, aux professionnels de la restauration et aux organisateurs d’événements qui recherchent une solution mobile. Un snack, un café ou une crêperie : chaque activité demande un espace et des équipements adaptés.</p><p>Le catalogue permet de comparer les modèles, les tarifs et les zones de location. Depuis votre espace client, vous pouvez suivre vos réservations et solliciter notre assistance.</p></div><div className="about-note"><Target size={32}/><h3>Notre ambition</h3><p>Simplifier les démarches de location pour vous permettre de vous concentrer sur votre cuisine et vos clients.</p></div></section><section className="wrap section"><div className="center"><h2>Nos engagements</h2></div><div className="steps">{[[ShieldCheck,'Fiabilité','Des informations claires pour préparer votre location.'],[Utensils,'Équipements','Consultez les équipements de chaque modèle.'],[MapPin,'Flexibilité','Choisissez les dates et la zone adaptées.'],[Headset,'Accompagnement','Une assistance accessible depuis votre compte.']].map(([Icon,t,d])=><article key={t}><i className="icon-tile"><Icon/></i><h3>{t}</h3><p>{d}</p></article>)}</div></section><section className="wrap promo about-cta"><div><h2>Votre projet commence ici.</h2><p>Découvrez les caravanes disponibles pour votre activité.</p></div><Link className="btn gold" to="/catalogue">Explorer le catalogue <ArrowRight size={17}/></Link></section><HelpStrip/></main>}
-// ===== PAGE : PRIVACY =====
-function Privacy(){return <Panel title="Confidentialité"><p>Les informations de compte et de réservation sont utilisées pour gérer votre accès et vos locations. Aucun numéro de carte bancaire n’est demandé dans le mode de paiement simulé.</p><p>Pour toute question concernant vos données, contactez l’assistance.</p></Panel>}
-export default function App(){const [user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem('user')||sessionStorage.getItem('user')||'null')}catch{return null}}),nav=useNavigate();async function logout(){try{await api('/auth/logout','POST')}catch{}finally{for(const s of [localStorage,sessionStorage]){s.removeItem('token');s.removeItem('user')}setUser(null);nav('/')}}return <Auth.Provider value={{user,setUser,logout}}><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/catalogue" element={<Catalogue/>}/><Route path="/caravane/:id" element={<Detail/>}/><Route path="/connexion" element={<Login/>}/><Route path="/inscription" element={<Login register/>}/><Route path="/mot-de-passe-oublie" element={<Reset/>}/><Route path="/reservation/:id" element={<Guard roles={['client']}><Reservation/></Guard>}/><Route path="/paiement/:id" element={<Guard roles={['client']}><Payment/></Guard>}/><Route path="/mes-reservations" element={<Guard roles={['client']}><Reservations/></Guard>}/><Route path="/assistance" element={<Support/>}/><Route path="/admin" element={<Guard roles={['administrateur']}><Admin/></Guard>}/><Route path="/a-propos" element={<About/>}/><Route path="/confidentialite" element={<Privacy/>}/><Route path="*" element={<Panel title="Page introuvable"><Link to="/">Retour à l’accueil</Link></Panel>}/></Routes><Footer/></Auth.Provider>}
+// Ornella
+import Accueil from "./pages/Accueil";
+import Contact from "./pages/Contact";
+// Zouheir
+import APropos from "./pages/APropos";
+import MonProfil from "./pages/MonProfil";
+// Khadija
+import Catalogue from "./pages/Catalogue";
+import MesReservations from "./pages/MesReservations";
+// Fati
+import ReservationPaiement from "./pages/ReservationPaiement";
+// Zakaria
+import SupportAssistance from "./pages/SupportAssistance";
+import Administration from "./pages/Administration";
+// Charlotte
+import Confidentialite from "./pages/Confidentialite";
+// Aboubakar
+import Connexion from "./pages/Connexion";
+import CreerCompte from "./pages/CreerCompte";
+import { MotDePasseOublie, NouveauMotDePasse } from "./pages/MotDePasseOublie";
+
+// Page réservée aux personnes connectées (et, si "roles" est donné, à certains rôles) :
+// - non connecté : page Connexion, puis retour à la page demandée ;
+// - sans les droits : accueil avec « Accès refusé : droits d’administration requis ».
+function PageProtegee({ roles, children }) {
+    const { utilisateur, afficherMessage } = useConnexion();
+    const location = useLocation();
+    const refuse = utilisateur && roles && !roles.includes(utilisateur.role);
+    useEffect(() => {
+        if (!utilisateur)
+            afficherMessage({ erreur: "Veuillez vous connecter ou créer un compte pour continuer" });
+        else if (refuse)
+            afficherMessage({
+                erreur: roles.includes("administrateur")
+                    ? "Accès refusé : droits d’administration requis"
+                    : "Accès refusé"
+            });
+    }, [utilisateur, refuse]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!utilisateur)
+        return (
+            <Navigate
+                to={"/connexion?retour=" + encodeURIComponent(location.pathname + location.search)}
+                replace
+            />
+        );
+    if (refuse) return <Navigate to="/" replace />;
+    return children;
+}
+
+// L'utilisateur connecté est gardé dans le navigateur :
+// localStorage si « Rester connecté », sinon sessionStorage (effacé à la fermeture)
+function lireUtilisateurEnregistre() {
+    try {
+        return JSON.parse(
+            localStorage.getItem("utilisateur") || sessionStorage.getItem("utilisateur") || "null"
+        );
+    } catch {
+        return null;
+    }
+}
+
+export default function App() {
+    const [utilisateur, setUtilisateur] = useState(lireUtilisateurEnregistre);
+    const [message, setMessage] = useState(null);
+    const naviguer = useNavigate();
+    const location = useLocation();
+
+    // Un message affiché après une redirection reste sur la page d'arrivée,
+    // puis s'efface au changement de page suivant
+    const pagePrecedente = useRef(null);
+    useEffect(() => {
+        if (pagePrecedente.current !== null && pagePrecedente.current !== location.pathname) {
+            setMessage(m => (!m ? m : m.vu ? null : { ...m, vu: true }));
+        }
+        pagePrecedente.current = location.pathname;
+    }, [location.pathname]);
+
+    // À chaque clic sur un lien : on remonte en haut de la page,
+    // sauf si l'adresse vise une partie de la page (exemple : /assistance#questions-frequentes),
+    // auquel cas on descend jusqu'à cette partie.
+    useEffect(() => {
+        if (!location.hash) {
+            window.scrollTo(0, 0);
+            return;
+        }
+        const minuteur = setTimeout(() => {
+            document
+                .getElementById(location.hash.slice(1))
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+        return () => clearTimeout(minuteur);
+    }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+    const afficherMessage = m => setMessage(m ? { ...m, vu: false } : null);
+
+    function oublierUtilisateur() {
+        for (const stockage of [localStorage, sessionStorage]) {
+            stockage.removeItem("jeton");
+            stockage.removeItem("utilisateur");
+        }
+        setUtilisateur(null);
+    }
+
+    // Au chargement : si la session a expiré côté serveur (30 minutes sans action), on oublie l'utilisateur
+    useEffect(() => {
+        if (utilisateur)
+            api("/auth/moi")
+                .then(u => setUtilisateur(x => ({ ...x, ...u })))
+                .catch(e => {
+                    if (e.status === 401 || e.status === 403) oublierUtilisateur();
+                });
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Se déconnecter (Ornella) : retour à l'accueil avec « Vous êtes bien déconnecté(e) »
+    async function seDeconnecter() {
+        try {
+            await api("/auth/deconnexion", "POST");
+        } catch {
+            /* session déjà fermée côté serveur */
+        }
+        oublierUtilisateur();
+        naviguer("/");
+        afficherMessage({ message: "Vous êtes bien déconnecté(e)" });
+    }
+
+    return (
+        <ContexteConnexion.Provider value={{ utilisateur, setUtilisateur, seDeconnecter, afficherMessage }}>
+            <EnTete />
+            {message && (
+                <div className="wrap flash">
+                    <Message erreur={message.erreur} message={message.message} />
+                </div>
+            )}
+            <Routes>
+                <Route path="/" element={<Accueil />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/a-propos" element={<APropos />} />
+                <Route path="/catalogue" element={<Catalogue />} />
+                <Route path="/assistance" element={<SupportAssistance />} />
+                <Route path="/confidentialite" element={<Confidentialite />} />
+                <Route path="/connexion" element={<Connexion />} />
+                <Route path="/inscription" element={<CreerCompte />} />
+                <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+                <Route path="/reinitialisation" element={<NouveauMotDePasse />} />
+                <Route
+                    path="/reservation"
+                    element={
+                        <PageProtegee roles={["client"]}>
+                            <ReservationPaiement />
+                        </PageProtegee>
+                    }
+                />
+                <Route
+                    path="/reservation/:idCaravane"
+                    element={
+                        <PageProtegee roles={["client"]}>
+                            <ReservationPaiement />
+                        </PageProtegee>
+                    }
+                />
+                <Route
+                    path="/mes-reservations"
+                    element={
+                        <PageProtegee roles={["client"]}>
+                            <MesReservations />
+                        </PageProtegee>
+                    }
+                />
+                <Route
+                    path="/mon-profil"
+                    element={
+                        <PageProtegee>
+                            <MonProfil />
+                        </PageProtegee>
+                    }
+                />
+                <Route
+                    path="/administration"
+                    element={
+                        <PageProtegee roles={["administrateur"]}>
+                            <Administration />
+                        </PageProtegee>
+                    }
+                />
+                {/* Adresse inconnue : retour à l'accueil */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <PiedDePage />
+        </ContexteConnexion.Provider>
+    );
+}
