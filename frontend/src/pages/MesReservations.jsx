@@ -42,8 +42,8 @@ function ModifierReservation({ r, fermer, recharger }) {
             res.difference > 0
                 ? `Réservation modifiée. Supplément payé : ${dirhams(res.difference)}.`
                 : res.difference < 0
-                  ? `Réservation modifiée. ${dirhams(-res.difference)} vous seront remboursés.`
-                  : "Réservation modifiée."
+                    ? `Réservation modifiée. ${dirhams(-res.difference)} vous seront remboursés.`
+                    : "Réservation modifiée."
         );
         setApercu(null);
         recharger();
@@ -227,6 +227,13 @@ export default function MesReservations() {
                                 </button>
                             )}
                         </div>
+                        {Number(r.modifiable) === 0 &&
+                            (r.statut === "confirmee" || bloquee) && (
+                                <p className="hint">
+                                    Le délai pour modifier cette réservation est dépassé
+                                </p>
+                            )}
+
                         <Message {...(messages[r.idReservation] || {})} />
                         {bloquee && (
                             <PayerAttente
@@ -264,8 +271,8 @@ export default function MesReservations() {
                         {e.statutEcheance === "payee"
                             ? "Payée"
                             : e.statutEcheance === "en_attente"
-                              ? "À payer"
-                              : e.statutEcheance}
+                                ? "À payer"
+                                : e.statutEcheance}
                     </p>
                     {e.statutEcheance === "en_attente" && (
                         <button className="outline" onClick={() => payerEcheance(e)}>
