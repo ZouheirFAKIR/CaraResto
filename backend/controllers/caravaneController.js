@@ -1,11 +1,11 @@
-// Catalogue "Nos caravanes" (p.19-24) et zone Z4 de l'accueil (p.7, p.9)
+// Catalogue "Nos caravanes"  et zone Z4 de l'accueil 
 const db = require("../config/db");
 const { action, erreur } = require("../services/transaction");
 const { dateValide, aujourdHui } = require("../services/regles");
 
-const STATUTS = ["disponible", "reservee", "maintenance"]; // p.23 : Disponible, Reservee, En maintenance
-const TAILLES = ["S", "M", "L"]; // p.21 et p.23
-const CHAMPS_INVALIDES = "Veuillez remplir tous les champs obligatoires correctement"; // p.23 RG6.2
+const STATUTS = ["disponible", "reservee", "maintenance"]; //  Disponible, Reservee, En maintenance
+const TAILLES = ["S", "M", "L"];
+const CHAMPS_INVALIDES = "Veuillez remplir tous les champs obligatoires correctement";
 
 const catalogueQuery = `
     SELECT
@@ -32,7 +32,7 @@ const catalogueQuery = `
 `;
 
 // Une caravane est "Disponible" si son statut l'est, si son controle sanitaire
-// et de securite est a jour, et si elle n'est pas reservee a la date demandee (p.9 R1 et R3)
+// et de securite est a jour, et si elle n'est pas reservee a la date demandee
 const conditionDisponible = `
     c.statut = 'disponible' AND c.controleAJour = 1 AND t.prixJournalier IS NOT NULL
     AND NOT EXISTS (
@@ -49,13 +49,13 @@ function formater(c) {
     return { ...c, equipements, equipementsPrincipaux: equipements.slice(0, 3) };
 }
 
-// Catalogue public : seulement les caravanes disponibles (p.22 RG2), avec filtres (p.21 RG1)
+// Catalogue public : seulement les caravanes disponibles, avec filtres
 async function listerCaravanes(req, res) {
     try {
         const { categorie, taille, zone, date, limite } = req.query;
         const jour = date || aujourdHui();
 
-        // RG1.4 : date de debut passee
+        // Date de debut passee
         if (date !== undefined && (!dateValide(date) || date < aujourdHui())) {
             return res.status(400).json({ message: "Choisissez une date à venir", champ: "date" });
         }
@@ -113,7 +113,7 @@ async function lireCaravane(req, res) {
     }
 }
 
-// Validation du formulaire du back office (p.23 grille 4.1, RG6)
+// Validation du formulaire du back office
 function lireFormulaire(body, avecStatut) {
     const d = {
         nom: typeof body.nom === "string" ? body.nom.trim() : "",
@@ -134,11 +134,11 @@ function lireFormulaire(body, avecStatut) {
     if (!d.immatriculation) erreurs.push("immatriculation");
     if (!Number.isInteger(d.capacite) || d.capacite <= 0) erreurs.push("capacite");
     if (!TAILLES.includes(d.taille)) erreurs.push("taille");
-    // Photo : format JPG ou PNG (p.23)
+    // Photo : format JPG ou PNG
     if (!/^\S+\.(jpe?g|png)$/i.test(d.photo)) erreurs.push("photo");
     if (!Number.isInteger(d.idCategorie) || d.idCategorie <= 0) erreurs.push("idCategorie");
     if (!Number.isInteger(d.idZone) || d.idZone <= 0) erreurs.push("idZone");
-    // Prix par jour : nombre positif (p.23)
+    // Prix par jour : nombre positif
     if (!Number.isFinite(d.prixJournalier) || d.prixJournalier <= 0) erreurs.push("prixJournalier");
     if (!STATUTS.includes(d.statut)) erreurs.push("statut");
     return { d, erreurs };
@@ -170,7 +170,7 @@ const ajouterCaravane = action(async (req, conn) => {
             "INSERT INTO tarif (prixJournalier, dateDebutValidite, idCaravane) VALUES (?, CURDATE(), ?)",
             [d.prixJournalier, result.insertId]
         );
-        // RG6.1 : catalogue mis a jour immediatement (lecture directe en base)
+        // Catalogue mis a jour immediatement (lecture directe en base)
         return { status: 201, data: { message: "Caravane enregistrée", idCaravane: result.insertId } };
     } catch (e) {
         if (e.code === "ER_DUP_ENTRY") erreur(409, "Immatriculation déjà utilisée", "immatriculation");
@@ -208,7 +208,7 @@ const modifierCaravane = action(async (req, conn) => {
     );
     if (!actuelle.length) erreur(404, "Caravane introuvable");
 
-    // RG7.2 : pas de changement de statut si une reservation est en cours
+    // Pas de changement de statut si une reservation est en cours
     if (actuelle[0].statut !== d.statut && (await aReservationEnCours(conn, id)))
         erreur(
             409,
@@ -262,7 +262,7 @@ const modifierCaravane = action(async (req, conn) => {
 });
 
 // "Supprimer" depuis le back office : la caravane passe "En maintenance"
-// et disparait du catalogue (p.23 RG7.1). Le document ne prevoit pas de suppression definitive.
+// et disparait du catalogue.
 const retirerCaravane = action(async (req, conn) => {
     const { id } = req.params;
     const [c] = await conn.query("SELECT statut FROM caravane WHERE idCaravane = ? FOR UPDATE", [id]);

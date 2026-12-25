@@ -1,5 +1,4 @@
 // Envoi des e-mails du site (bienvenue, confirmation, recu, lien de reinitialisation).
-// Le cahier des charges cite un outil d'envoi (exemple : Brevo, p.38) sans le choisir.
 // Tant qu'aucun outil n'est branche, les e-mails sont ecrits dans la console du serveur
 // en developpement uniquement (jamais renvoyes dans la reponse de l'API).
 async function envoyerEmail(destinataire, sujet, texte) {

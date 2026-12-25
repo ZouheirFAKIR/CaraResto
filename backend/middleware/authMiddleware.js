@@ -7,7 +7,7 @@ async function chercherSession(jeton) {
     const decoded = jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: ["HS256"] });
     const jetonHash = crypto.createHash("sha256").update(jeton).digest("hex");
 
-    // RG3 p.44 : session de 30 jours si "Rester connecte",
+    // Session de 30 jours si "Rester connecte",
     // sinon deconnexion automatique apres 30 minutes sans action
     const [sessions] = await db.query(
         `
@@ -77,7 +77,6 @@ function verifierRole(...roles) {
             return res.status(401).json({ message: "Authentification requise" });
         }
         if (!roles.includes(req.user.role)) {
-            // p.24 RG8.2
             return res.status(403).json({
                 message:
                     roles.includes("administrateur") && roles.length === 1

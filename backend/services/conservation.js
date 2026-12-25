@@ -1,4 +1,4 @@
-// Durees de conservation (p.35, p.39-40 RG16 ; Charte p.6)
+// Durees de conservation
 // - compte sans contact depuis 3 ans : rendu anonyme (factures gardees 10 ans)
 // - demandes d'assistance : supprimees 2 ans apres leur cloture
 const db = require("../config/db");

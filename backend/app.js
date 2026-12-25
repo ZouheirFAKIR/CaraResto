@@ -5,18 +5,16 @@ const cors = require("cors");
 
 const app = express();
 
-// Seul le frontend a le droit d'appeler l'API : l'adresse de FRONTEND_URL,
-// et en développement toute page ouverte sur cet ordinateur (localhost ou 127.0.0.1, quel que soit le port)
 app.use(cors({ origin: [process.env.FRONTEND_URL || "http://localhost:5173", /^http:\/\/(localhost|127\.0\.0\.1):\d+$/] }));
 app.set("trust proxy", 1);
 // Les données envoyées par les pages arrivent en JSON
 app.use(express.json({ limit: "100kb" }));
 
-// Vérifier que le serveur fonctionne (utilisé par l'état des services de la page Support)
+// Vérifier que le serveur fonctionne 
 app.get("/api", (req, res) => res.json({ message: "API Cara'Resto en ligne" }));
 
-// Une adresse = un fichier de routes
-app.use("/api/auth", require("./routes/authRoutes")); // Aboubakar (+ déconnexion : Ornella)
+// Une adresse et son fichier de routes
+app.use("/api/auth", require("./routes/authRoutes")); // Aboubakar ( déconnexion : Ornella)
 app.use("/api/caravanes", require("./routes/caravaneRoutes")); // Khadija
 app.use("/api/categories", require("./routes/categorieRoutes")); // Khadija
 app.use("/api/zones", require("./routes/zoneRoutes")); // Khadija

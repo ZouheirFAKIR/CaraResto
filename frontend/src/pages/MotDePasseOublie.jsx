@@ -1,4 +1,4 @@
-// Page Mot de passe oublié (cahier des charges d'Aboubakar, partie 3) : 2 écrans
+ // Page Mot de passe oublié (cahier des charges d'Aboubakar, partie 3) : 2 écrans
 import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -24,14 +24,14 @@ export function MotDePasseOublie() {
                 : !emailValide(v.email)
                   ? "Veuillez saisir une adresse e-mail valide"
                   : "",
-            // RG1 : les deux adresses doivent être identiques
+            // Les deux adresses doivent être identiques
             confirmationEmail: !v.confirmationEmail
                 ? OBLIGATOIRE
                 : v.email.trim().toLowerCase() !== v.confirmationEmail.trim().toLowerCase()
                   ? "Les adresses e-mail ne correspondent pas"
                   : ""
         }),
-        // RG2 : même message que le compte existe ou non (on ne révèle pas si un compte existe)
+        // Même message que le compte existe ou non (on ne révèle pas si un compte existe)
         async v => setConfirmation((await api("/auth/mot-de-passe-oublie", "POST", v)).message)
     );
 
@@ -84,7 +84,7 @@ export function NouveauMotDePasse() {
                 ...v,
                 jeton: parametres.get("jeton") || ""
             });
-            // RG5 : retour à la page Connexion avec le message de confirmation
+            // Retour à la page Connexion avec le message de confirmation
             afficherMessage({ message: reponse.message });
             naviguer("/connexion");
         }

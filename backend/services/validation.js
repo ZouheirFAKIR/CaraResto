@@ -1,18 +1,18 @@
-// Regles communes a toutes les interfaces (cahier des charges p.50)
+// Regles communes a toutes les interfaces
 
-// Adresse e-mail : contient @ et un point apres (p.50, p.27, p.33)
+// Adresse e-mail : contient @ et un point apres
 function emailValide(email) {
     return (
         typeof email === "string" && email.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
     );
 }
 
-// Telephone : exactement 10 chiffres (p.12, p.27, p.45)
+// Telephone : exactement 10 chiffres
 function telephoneValide(tel) {
     return typeof tel === "string" && /^[0-9]{10}$/.test(tel);
 }
 
-// Prenom / nom : lettres uniquement, 2 a 50 caracteres (p.27)
+// Prenom / nom : lettres uniquement, 2 a 50 caracteres
 function nomValide(nom) {
     return (
         typeof nom === "string" &&
@@ -22,7 +22,7 @@ function nomValide(nom) {
 }
 
 // Mot de passe : au moins 8 caracteres, une majuscule, une minuscule,
-// un chiffre et un caractere special (p.50). Renvoie la condition qui manque.
+// un chiffre et un caractere special. Renvoie la condition qui manque.
 function conditionMotDePasse(mdp) {
     if (typeof mdp !== "string" || mdp.length < 8)
         return "Le mot de passe doit contenir au moins 8 caractères";

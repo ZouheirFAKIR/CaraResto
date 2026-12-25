@@ -1,22 +1,9 @@
--- =====================================================================
--- Cara'Resto : création de la base de données (MySQL 8 ou MariaDB 10.4+)
---
--- Un seul fichier : il crée la base "cararesto" (ou vide ses tables si elle existe déjà).
--- Ensuite, exécuter donnees-de-test.sql pour remplir la base.
---
--- Les tables viennent du diagramme de classes de Zouheir.
--- Règle suivie : 1 classe = 1 table, 1 attribut = 1 colonne,
--- 1 lien entre classes = 1 clé étrangère (FOREIGN KEY).
--- Les classes Client, Administrateur et Technicien héritent de Utilisateur :
--- elles sont regroupées dans la table utilisateur, avec la colonne "role".
--- =====================================================================
+
 
 SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS cararesto CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE cararesto;
 
--- On supprime les anciennes tables pour pouvoir réimporter le fichier
--- (phpMyAdmin refuse "DROP DATABASE", on supprime donc table par table)
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS parametre_societe, demande_contact, demande_assistance, commission, sponsor,
   echeance, paiement, reservation_option, reservation, option_location, code_promo, tarif,

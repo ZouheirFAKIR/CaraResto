@@ -41,7 +41,7 @@ export default function PiedDePage() {
                 <div>
                     <h3>Besoin d’aide ?</h3>
                     <Link to="/assistance">Assistance</Link>
-                    {/* RG2 : « Questions fréquentes » ouvre la partie questions de la page Assistance */}
+                    {/* « Questions fréquentes » ouvre la partie questions de la page Assistance */}
                     <Link to="/assistance#questions-frequentes">Questions fréquentes</Link>
                     <Link to="/contact">Contact</Link>
                 </div>
@@ -50,7 +50,7 @@ export default function PiedDePage() {
                     <Link to="/confidentialite">Politique de confidentialité</Link>
                 </div>
             </div>
-            {/* RG4 : l'année en cours s'affiche automatiquement */}
+            {/* L'année en cours s'affiche automatiquement */}
             <div className="wrap copyright">
                 © {new Date().getFullYear()} Cara’Resto. Tous droits réservés.
             </div>

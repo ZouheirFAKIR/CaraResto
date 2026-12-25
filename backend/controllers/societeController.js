@@ -1,10 +1,10 @@
-// Informations affichees sur la page Politique de confidentialite (p.38-41)
+// Informations affichees sur la page Politique de confidentialite
 const { action, erreur } = require("../services/transaction");
 const { emailValide, texte } = require("../services/validation");
 const { dateValide } = require("../services/regles");
 
-const FORMES = ["SARL", "SARL AU", "SA"]; // RG4
-const PRESTATAIRE = "Centre Monétique Interbancaire"; // RG6
+const FORMES = ["SARL", "SARL AU", "SA"];
+const PRESTATAIRE = "Centre Monétique Interbancaire";
 const IDENTIFICATION = [
     "nomSociete",
     "formeJuridique",
@@ -23,7 +23,7 @@ const DUREES = [
     "delaiReponseJours"
 ];
 
-// RG1, RG5, RG10 : la page ne peut pas etre publiee s'il manque une information
+// La page ne peut pas etre publiee s'il manque une information
 function manquants(p) {
     const m = IDENTIFICATION.filter(k => p[k] === null || p[k] === undefined || p[k] === "");
     if (!p.numeroDeclaration) m.push("numeroDeclaration");
@@ -66,27 +66,23 @@ const modifier = action(async (req, conn) => {
         conservationProspectionAns: Number(b.conservationProspectionAns ?? 3),
         dureeCookiesMois: Number(b.dureeCookiesMois ?? 13)
     };
-    // RG2 : 15 chiffres exactement (texte, pour garder les zeros du debut)
+    // 15 chiffres exactement (texte, pour garder les zeros du debut)
     if (p.identifiantCommun && !/^[0-9]{15}$/.test(p.identifiantCommun))
         erreur(
             400,
             "L’identifiant commun de l’entreprise doit contenir exactement 15 chiffres",
             "identifiantCommun"
         );
-    // RG3
     if (p.capital !== null && (!Number.isInteger(p.capital) || p.capital <= 0))
         erreur(400, "Le capital doit être un nombre entier positif en dirhams", "capital");
-    // RG4
     if (p.formeJuridique && !FORMES.includes(p.formeJuridique))
         erreur(400, "Forme juridique invalide", "formeJuridique");
-    // RG6
     if (p.prestatairePaiement !== PRESTATAIRE)
         erreur(400, `Le prestataire de paiement doit être le ${PRESTATAIRE}`, "prestatairePaiement");
-    // RG8
     if (p.emailContact && !emailValide(p.emailContact))
         erreur(400, "Adresse e-mail invalide", "emailContact");
     if (p.dateMiseAJour && !dateValide(p.dateMiseAJour)) erreur(400, "Date invalide", "dateMiseAJour");
-    // RG14 : un cookie ne dure jamais plus de 13 mois
+    // Un cookie ne dure jamais plus de 13 mois
     if (!Number.isInteger(p.dureeCookiesMois) || p.dureeCookiesMois < 1 || p.dureeCookiesMois > 13)
         erreur(400, "Un cookie ne dure jamais plus de 13 mois", "dureeCookiesMois");
     for (const k of DUREES) if (!Number.isInteger(p[k]) || p[k] <= 0) erreur(400, "Durée invalide", k);

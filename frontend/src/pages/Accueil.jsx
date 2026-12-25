@@ -1,4 +1,4 @@
-// Page d'accueil (cahier des charges d'Ornella)
+// Page d'accueil (Ornella)
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -14,7 +14,7 @@ import { ACTIVITES } from "../config";
 import { ShieldCheck, ArrowRight } from "lucide-react";
 
 const ETAPES = [
-    // Z3 (p.7)
+    // Z3
     ["Choisissez", "Filtrez par taille, équipements et zone, et voyez tout de suite ce qui est libre."],
     ["Adaptez", "Indiquez votre activité : l’équipement intérieur est préparé selon vos besoins."],
     ["Réservez et payez", "Réservation par un formulaire simple, paiement en 1, 2 ou 3 fois."],
@@ -24,11 +24,11 @@ const ETAPES = [
 export default function Accueil() {
     const naviguer = useNavigate();
     const zones = useDonnees("/zones");
-    // Regle 1 : 3 caravanes "Disponible" a la date du jour
+    // 3 caravanes "Disponible" a la date du jour
     const caravanes = useDonnees("/caravanes?limite=3");
     const formulaire = useFormulaire({ activite: "Snack", zone: "", date: aujourdhui() });
 
-    // Regle 7 : recherche sans connexion ; date passee refusee
+    // Recherche sans connexion ; date passee refusee
     const rechercher = formulaire.soumettre(
         v => ({
             date: !v.date || v.date < aujourdhui() ? "Choisissez une date à partir d’aujourd’hui." : ""
@@ -63,7 +63,7 @@ export default function Accueil() {
                             libelle="Type d’activité"
                             choix={ACTIVITES.map(a => ({ value: a, label: a }))}
                         />
-                        {/* Regle 5 : seulement les zones ou l'entreprise a des caravanes */}
+                        {/* Seulement les zones ou l'entreprise a des caravanes */}
                         <Champ
                             formulaire={formulaire}
                             nom="zone"

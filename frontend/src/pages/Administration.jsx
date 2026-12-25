@@ -1,5 +1,5 @@
-// Back office de l'administrateur. Seulement les écrans décrits dans nos cahiers des charges :
-// - Caravanes (Khadija, back office RG6 à RG8)
+// Back office de l'administrateur :
+// - Caravanes (Khadija, back office)
 // - Demandes d'assistance (Zakaria)
 // - Remboursements à valider, Comptes, Suivi des connexions, Réinitialisations (Aboubakar)
 // - Société : informations de la page Politique de confidentialité (Charlotte)

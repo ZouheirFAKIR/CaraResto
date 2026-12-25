@@ -16,7 +16,7 @@ import {
 
 const STATUTS = { en_attente: "En attente de paiement", confirmee: "Confirmée", annulee: "Annulée" };
 
-// Modifier les dates (dossier de Zouheir : jusqu'à 48 heures avant le début)
+// Modifier les dates (Zouheir) : jusqu'à 48 heures avant le début
 function ModifierReservation({ r, fermer, recharger }) {
     const formulaire = useFormulaire({
         dateDebut: String(r.dateDebut).slice(0, 10),
@@ -31,19 +31,19 @@ function ModifierReservation({ r, fermer, recharger }) {
                 : ""
     });
 
-    // Etapes 4-5 : verification et recapitulatif (ancien prix / nouveau prix)
+    // Verification et recapitulatif (ancien prix / nouveau prix)
     const verifier = formulaire.soumettre(dates, async x =>
         setApercu(await api(`/reservations/${r.idReservation}/modification/apercu`, "POST", x))
     );
-    // Etapes 6-8 : confirmation
+    // Confirmation
     const confirmer = formulaire.soumettre(dates, async x => {
         const res = await api(`/reservations/${r.idReservation}`, "PUT", x);
         setConfirmation(
             res.difference > 0
                 ? `Réservation modifiée. Supplément payé : ${dirhams(res.difference)}.`
                 : res.difference < 0
-                    ? `Réservation modifiée. ${dirhams(-res.difference)} vous seront remboursés.`
-                    : "Réservation modifiée."
+                  ? `Réservation modifiée. ${dirhams(-res.difference)} vous seront remboursés.`
+                  : "Réservation modifiée."
         );
         setApercu(null);
         recharger();
@@ -90,7 +90,7 @@ function ModifierReservation({ r, fermer, recharger }) {
                         <button className="btn" onClick={confirmer} disabled={formulaire.envoiEnCours}>
                             Confirmer la modification
                         </button>
-                        {/* A4 : le client ne confirme pas, la reservation initiale est conservee */}
+                        {/* Le client ne confirme pas, la reservation initiale est conservee */}
                         <button className="outline" onClick={() => setApercu(null)}>
                             Annuler
                         </button>
@@ -108,7 +108,7 @@ function ModifierReservation({ r, fermer, recharger }) {
     );
 }
 
-// Paiement d'une reservation encore bloquee (moins de 30 minutes, RG8)
+// Paiement d'une reservation encore bloquee (moins de 30 minutes)
 function PayerAttente({ r, recharger }) {
     const formulaire = useFormulaire({ nbEcheances: "1", conditionsAcceptees: false });
     const payer = formulaire.soumettre(
@@ -154,7 +154,7 @@ export default function MesReservations() {
         [messages, setMessages] = useState({});
 
     const annuler = async r => {
-        // Etape 5 du dossier Aboubakar : le client confirme l'annulation
+        // Le client confirme l'annulation (Aboubakar)
         if (!window.confirm("Confirmer l’annulation ? Si vous avez payé, vous serez remboursé en totalité."))
             return;
         try {
@@ -221,19 +221,13 @@ export default function MesReservations() {
                                     Modifier
                                 </button>
                             )}
-                            {Number(r.annulable) === 1 && ["en_attente", "confirmee"].includes(r.statut) && (
-                                <button className="outline" onClick={() => annuler(r)}>
-                                    Annuler
-                                </button>
-                            )}
-                        </div>
-                        {Number(r.modifiable) === 0 &&
-                            (r.statut === "confirmee" || bloquee) && (
-                                <p className="hint">
-                                    Le délai pour modifier cette réservation est dépassé
-                                </p>
-                            )}
 
+                            {Number(r.annulable) === 1 && ["en_attente", "confirmee"].includes(r.statut) && (
+                              <button className="outline" onClick={() => annuler(r)}>
+                                     Annuler </button>
+)}
+
+                        </div>
                         <Message {...(messages[r.idReservation] || {})} />
                         {bloquee && (
                             <PayerAttente
@@ -271,8 +265,8 @@ export default function MesReservations() {
                         {e.statutEcheance === "payee"
                             ? "Payée"
                             : e.statutEcheance === "en_attente"
-                                ? "À payer"
-                                : e.statutEcheance}
+                              ? "À payer"
+                              : e.statutEcheance}
                     </p>
                     {e.statutEcheance === "en_attente" && (
                         <button className="outline" onClick={() => payerEcheance(e)}>

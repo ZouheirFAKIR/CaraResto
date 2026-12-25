@@ -1,6 +1,6 @@
 const { conditionMotDePasse, emailValide, telephoneValide, nomValide } = require("../services/validation");
 const { calculTotal, echeancier } = require("../services/regles");
-// p.50 : regle commune des mots de passe
+// Regle commune des mots de passe
 test("mot de passe : condition qui manque", () => {
     expect(conditionMotDePasse("Ab1!")).toMatch("8 caractères");
     expect(conditionMotDePasse("abcdefg1!")).toMatch("majuscule");
@@ -17,7 +17,7 @@ test("e-mail, telephone, nom", () => {
     expect(nomValide("Awa")).toBe(true);
     expect(nomValide("A1")).toBe(false);
 });
-// p.30 RG11 : Total = (jours x prix par jour) + options - remise
+// Total = (jours x prix par jour) + options - remise
 test("total", () => {
     expect(calculTotal(3, 350, [200], { typeReduction: "pourcentage", valeurReduction: 10 })).toEqual({
         prixLocation: 1050,
@@ -32,3 +32,9 @@ test("echeancier : somme exacte", () => {
     expect(e.reduce((s, x) => s + x.montant, 0)).toBeCloseTo(1125);
     expect(e[0].date).toBe("2027-01-01");
 });
+test("téléphone : lettres refusées", () => {
+    expect(telephoneValide("06abcdefgh")).toBe(false);
+});
+test("nom : trop court refusé", () => {
+    expect(nomValide("A")).toBe(false);
+});  

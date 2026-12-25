@@ -71,7 +71,7 @@ export default function Connexion() {
 
     const seConnecter = formulaire.soumettre(
         v => ({
-            // RG1.1 et RG1.2 : champs vides ou adresse mal écrite
+            // Champs vides ou adresse mal écrite
             email: !v.email
                 ? OBLIGATOIRE
                 : !emailValide(v.email)

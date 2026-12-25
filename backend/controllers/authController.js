@@ -1,5 +1,4 @@
 // Connexion, creation de compte, deconnexion
-// Cahier des charges, partie 7 (p.42-50) et regles communes (p.50)
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
@@ -36,9 +35,8 @@ async function journaliser(email, resultat, req) {
     );
 }
 
-// RG2.3 p.43 : apres 3 echecs de suite, connexion bloquee 15 minutes.
-// Le calcul se fait par adresse e-mail, que le compte existe ou non,
-// pour ne pas reveler les adresses inscrites (RG2.2 ; p.50 "Messages").
+// Apres 3 echecs de suite, connexion bloquee 15 minutes.
+// Le calcul se fait par adresse e-mail, que le compte existe ou non.
 async function estBloque(email) {
     const [rows] = await db.query(
         `
@@ -59,7 +57,7 @@ async function estBloque(email) {
 
 async function creerSession(user, resterConnecte) {
     // Rester connecte : 30 jours ; sinon jeton de 24 h, avec deconnexion
-    // automatique apres 30 minutes sans action (RG3 p.44, voir authMiddleware)
+    // automatique apres 30 minutes sans action
     const duree = resterConnecte ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
     const jeton = jwt.sign({ idUtilisateur: user.idUtilisateur, role: user.role }, process.env.JWT_SECRET, {
         expiresIn: duree,
@@ -92,7 +90,7 @@ function profilPublic(user) {
     };
 }
 
-// ---------- Creation de compte (p.45-46) ----------
+// ---------- Creation de compte ----------
 async function inscription(req, res) {
     try {
         const nom = texte(req.body.nom);
@@ -101,7 +99,7 @@ async function inscription(req, res) {
         const telephone = texte(req.body.telephone);
         const { motDePasse, profil, acceptation } = req.body;
 
-        // RG1 : champ obligatoire vide
+        // Champ obligatoire vide
         for (const [champ, valeur] of [
             ["nom", nom],
             ["prenom", prenom],
@@ -121,7 +119,6 @@ async function inscription(req, res) {
                 "prenom",
                 "Indiquez votre prénom (lettres uniquement, 2 à 50 caractères)"
             );
-        // RG3
         if (!telephoneValide(telephone))
             return erreurChamp(
                 res,
@@ -130,13 +127,12 @@ async function inscription(req, res) {
                 "Veuillez saisir un numéro de téléphone valide (10 chiffres)"
             );
         if (!PROFILS.includes(profil)) return erreurChamp(res, 400, "profil", OBLIGATOIRE);
-        // RG2
         if (!emailValide(email))
             return erreurChamp(res, 400, "email", "Veuillez saisir une adresse e-mail valide");
-        // RG4 : condition du mot de passe qui manque
+        // Condition du mot de passe qui manque
         const condition = conditionMotDePasse(motDePasse);
         if (condition) return erreurChamp(res, 400, "motDePasse", condition);
-        // RG5 : case d'acceptation
+        // Case d'acceptation
         if (acceptation !== true)
             return erreurChamp(
                 res,
@@ -145,12 +141,11 @@ async function inscription(req, res) {
                 "Vous devez accepter les informations légales et la politique de confidentialité"
             );
 
-        // RG2.1
         const [users] = await db.query("SELECT idUtilisateur FROM utilisateur WHERE email = ?", [email]);
         if (users.length > 0)
             return erreurChamp(res, 409, "email", "Un compte existe déjà avec cette adresse");
 
-        // RG6 : mot de passe enregistre chiffre
+        // Mot de passe enregistre chiffre
         const motDePasseHash = await bcrypt.hash(motDePasse, 12);
         const [result] = await db.query(
             `
@@ -170,7 +165,7 @@ async function inscription(req, res) {
             role: "client"
         };
 
-        // RG6 : e-mail de bienvenue, puis l'utilisateur arrive dans son espace client
+        // E-mail de bienvenue, puis l'utilisateur arrive dans son espace client
         await envoyerEmail(
             email,
             "Bienvenue sur Cara’Resto",
@@ -192,20 +187,19 @@ async function inscription(req, res) {
     }
 }
 
-// ---------- Connexion (p.43-44) ----------
+// ---------- Connexion ----------
 async function connexion(req, res) {
     try {
         const email = texte(req.body.email).toLowerCase();
         const { motDePasse, resterConnecte } = req.body;
 
-        // RG1.1 et RG1.2
         if (!email) return erreurChamp(res, 400, "email", OBLIGATOIRE);
         if (typeof motDePasse !== "string" || !motDePasse)
             return erreurChamp(res, 400, "motDePasse", OBLIGATOIRE);
         if (!emailValide(email))
             return erreurChamp(res, 400, "email", "Veuillez saisir une adresse e-mail valide");
 
-        // RG2.3 : blocage (meme comportement pour une adresse inconnue)
+        // Blocage (meme comportement pour une adresse inconnue)
         if (await estBloque(email)) {
             await journaliser(email, "compte_bloque", req);
             return res
@@ -235,11 +229,11 @@ async function connexion(req, res) {
                             "Après 3 échecs de suite, la connexion est bloquée pendant 15 minutes. Réessayez plus tard."
                     });
             }
-            // RG2.2 : meme message si l'adresse est inconnue ou le mot de passe faux
+            // Meme message si l'adresse est inconnue ou le mot de passe faux
             return res.status(401).json({ message: "Identifiants incorrects" });
         }
 
-        // RG2.4 : compte suspendu, aucune session creee
+        // Compte suspendu, aucune session creee
         if (user.statutCompte !== "actif") {
             await journaliser(email, "compte_suspendu", req);
             return res.status(403).json({ message: "Compte suspendu, contactez l’administrateur" });
@@ -259,7 +253,7 @@ function profil(req, res) {
     res.status(200).json(profilPublic(req.user));
 }
 
-// ---------- Deconnexion (p.44 RG5) ----------
+// ---------- Deconnexion ----------
 async function deconnexion(req, res) {
     try {
         await db.query("UPDATE session SET dateRevocation = NOW() WHERE idSession = ?", [req.user.idSession]);

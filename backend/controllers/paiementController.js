@@ -1,21 +1,20 @@
-// Paiement (p.28-30 ; dossier Zakaria "Effectuer le paiement")
-// Le document prevoit le formulaire securise du Centre Monetique Interbancaire (RG7).
-// Tant qu'il n'est pas branche, le paiement est SIMULE : aucune donnee de carte
-// n'est demandee ni enregistree (RG7, p.41 RG18).
+// Paiement de la reservation (Fati)
+// Le paiement est simule : aucune donnee de carte
+// n'est demandee ni enregistree.
 const crypto = require("crypto");
 const { action, erreur } = require("../services/transaction");
 const { echeancier, aujourdHui } = require("../services/regles");
 const { envoyerEmail } = require("../services/email");
 
-const MSG_SERVEUR = "Un problème est survenu. Rien n’a été débité. Réessayez."; // RG10.3
+const MSG_SERVEUR = "Un problème est survenu. Rien n’a été débité. Réessayez.";
 
 function prestataireDisponible() {
     if (process.env.NODE_ENV === "production" && process.env.PAYMENT_MODE !== "simulation")
         erreur(503, "Le paiement en ligne n’est pas encore disponible.");
 }
 
-// RG10.2 : commission du sponsor sur chaque echeance payee.
-// Le taux est "fixe avec le sponsor" (Charte) : il n'est pas dans les documents -> variable COMMISSION_RATE.
+// Commission du sponsor sur chaque echeance payee.
+// Taux de commission : variable COMMISSION_RATE du fichier .env
 async function commission(conn, idEcheance, montant) {
     const taux = Number(process.env.COMMISSION_RATE);
     const sponsor = Number(process.env.SPONSOR_ID);
@@ -36,7 +35,7 @@ const payer = action(async (req, conn) => {
     prestataireDisponible();
     const { idReservation, nbEcheances, conditionsAcceptees } = req.body;
     if (conditionsAcceptees !== true)
-        erreur(400, "Vous devez accepter les conditions de location.", "conditionsAcceptees"); // RG9.2
+        erreur(400, "Vous devez accepter les conditions de location.", "conditionsAcceptees");
     if (!Number.isInteger(idReservation) || ![1, 2, 3].includes(nbEcheances))
         erreur(400, "Choisissez une modalité de paiement.", "nbEcheances");
 
@@ -57,13 +56,12 @@ const payer = action(async (req, conn) => {
     );
     const r = rows[0];
     if (r.statut === "confirmee") erreur(409, "Cette réservation est déjà payée.");
-    // RG8.1 : apres 30 minutes sans paiement, la reservation n'est pas confirmee
+    // Apres 30 minutes sans paiement, la reservation n'est pas confirmee
     if (r.statut !== "en_attente" || !Number(r.valide))
         erreur(
             409,
             "Le délai de 30 minutes est dépassé : la caravane n’est plus bloquée. Recommencez la réservation."
         );
-    // RG6.2
     if (nbEcheances > 1 && r.delai < 7)
         erreur(400, "Le paiement en plusieurs fois n’est pas disponible pour cette date.", "nbEcheances");
 
@@ -85,7 +83,7 @@ const payer = action(async (req, conn) => {
         );
         if (e.numero === 1) await commission(conn, ins.insertId, e.montant);
     }
-    // RG10 : reservation enregistree et confirmee
+    // Reservation enregistree et confirmee
     await conn.query("UPDATE reservation SET statut = 'confirmee' WHERE idReservation = ?", [idReservation]);
 
     const lignes = plan.map(e => `Échéance ${e.numero} : ${e.montant} dirhams le ${e.date}`).join("\n");
@@ -95,7 +93,6 @@ const payer = action(async (req, conn) => {
         `Caravane : ${r.caravane}\nDu ${r.dateDebut} au ${r.dateFin}\nMontant payé aujourd’hui : ${plan[0].montant} dirhams\nTotal : ${r.prixTotal} dirhams\n${lignes}\n\nReçu de paiement (référence de transaction conservée par Cara’Resto, aucune donnée de carte enregistrée).`
     );
 
-    // RG10.1
     return {
         status: 201,
         data: {
@@ -153,7 +150,7 @@ const mesPaiements = action(async (req, conn) => {
     return { data: rows };
 });
 
-// Validation du remboursement par l'administrateur (dossier Aboubakar, "Annuler une reservation" etape 7)
+// Validation du remboursement par l'administrateur (Aboubakar)
 const validerRemboursement = action(async (req, conn) => {
     prestataireDisponible();
     const [p] = await conn.query("SELECT * FROM paiement WHERE idPaiement = ? FOR UPDATE", [req.params.id]);
@@ -170,7 +167,7 @@ const validerRemboursement = action(async (req, conn) => {
     return { data: { message: "Remboursement validé" } };
 });
 
-// Back office : remboursements a valider (dossier Aboubakar)
+// Back office : remboursements a valider (Aboubakar)
 const listeRemboursements = action(async (req, conn) => {
     const [rows] = await conn.query(`
         SELECT p.idPaiement, p.idReservation, u.prenom, u.nom, u.email, p.montant, p.typePaiement, p.statut, p.datePaiement

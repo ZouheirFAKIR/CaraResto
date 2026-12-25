@@ -1,8 +1,8 @@
-// Back office : suivi des connexions (p.44), gestion des comptes (p.46-47),
-// demandes de reinitialisation (p.49)
+// Back office : suivi des connexions , gestion des comptes ,
+// demandes de reinitialisation 
 const { action, erreur } = require("../services/transaction");
 
-// Tableau des tentatives, filtrable par date, adresse e-mail et resultat (p.44)
+// Tableau des tentatives, filtrable par date, adresse e-mail et resultat
 const connexions = action(async (req, conn) => {
     const { email, resultat, date } = req.query;
     let sql = `SELECT t.idTentative, t.email, t.dateTentative, t.resultat, t.appareil, t.adresseIp,
@@ -29,7 +29,7 @@ const connexions = action(async (req, conn) => {
     return { data: r };
 });
 
-// Le mot de passe n'est jamais renvoye (p.44, p.49)
+// Le mot de passe n'est jamais renvoye 
 const comptes = action(async (req, conn) => {
     const [r] =
         await conn.query(`SELECT idUtilisateur, nom, prenom, telephone, profil, email, role, dateCreation,
@@ -48,7 +48,7 @@ const changerStatut = action(async (req, conn) => {
     if (u[0].idUtilisateur === req.user.idUtilisateur)
         erreur(409, "Vous ne pouvez pas modifier votre propre compte ici");
     if (statut === "supprime") {
-        // Suppression : donnees personnelles effacees, factures conservees (p.47)
+        // Suppression : donnees personnelles effacees, factures conservees 
         await conn.query(
             `UPDATE utilisateur SET statutCompte = 'supprime', nom = 'Supprimé', prenom = 'Compte',
             email = CONCAT('supprime-', idUtilisateur, '@cararesto.invalid'), telephone = NULL, motDePasseHash = '!'
@@ -69,7 +69,7 @@ const changerStatut = action(async (req, conn) => {
     return { data: { message: "Statut du compte modifié" } };
 });
 
-// Debloquer un compte (p.44)
+// Debloquer un compte 
 const debloquer = action(async (req, conn) => {
     const [u] = await conn.query("SELECT email FROM utilisateur WHERE idUtilisateur = ?", [req.params.id]);
     if (!u.length) erreur(404, "Compte introuvable");
@@ -79,7 +79,7 @@ const debloquer = action(async (req, conn) => {
     return { data: { message: "Compte débloqué" } };
 });
 
-// Fermer les sessions ouvertes (p.44)
+// Fermer les sessions ouvertes 
 const fermerSessions = action(async (req, conn) => {
     const [r] = await conn.query(
         "UPDATE session SET dateRevocation = NOW() WHERE idUtilisateur = ? AND dateRevocation IS NULL",
@@ -88,7 +88,7 @@ const fermerSessions = action(async (req, conn) => {
     return { data: { message: `${r.affectedRows} session(s) fermée(s)` } };
 });
 
-// Historique des demandes de reinitialisation + nombre sur 24 h (p.49)
+// Historique des demandes de reinitialisation + nombre sur 24 h 
 const reinitialisations = action(async (req, conn) => {
     const [r] = await conn.query(`SELECT d.idDemande, d.email, d.dateDemande, d.resultat,
         (SELECT COUNT(*) FROM demande_reinitialisation d2 WHERE d2.email = d.email

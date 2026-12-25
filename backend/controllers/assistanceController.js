@@ -1,9 +1,9 @@
-// Support et assistance, formulaire "Ecrivez-nous" (p.33-34)
+// Support et assistance, formulaire "Ecrivez-nous" 
 const { action, erreur } = require("../services/transaction");
 const { emailValide, telephoneValide, texte } = require("../services/validation");
 const { envoyerEmail } = require("../services/email");
 
-const SUJETS = ["Réservation", "Paiement", "Panne ou problème technique", "Autre"]; // RG4
+const SUJETS = ["Réservation", "Paiement", "Panne ou problème technique", "Autre"];
 
 const creer = action(async (req, conn) => {
     const nomComplet = texte(req.body.nomComplet);
@@ -13,13 +13,13 @@ const creer = action(async (req, conn) => {
     const message = texte(req.body.message);
     const { consentement, idReservation } = req.body;
 
-    if (!nomComplet || nomComplet.length > 150) erreur(400, "Indiquez votre nom complet", "nomComplet"); // RG1.2
-    if (!emailValide(email)) erreur(400, "Adresse e-mail invalide", "email"); // RG2.2
-    if (telephone && !telephoneValide(telephone)) erreur(400, "Numéro de téléphone invalide", "telephone"); // RG3.2
+    if (!nomComplet || nomComplet.length > 150) erreur(400, "Indiquez votre nom complet", "nomComplet");
+    if (!emailValide(email)) erreur(400, "Adresse e-mail invalide", "email");
+    if (telephone && !telephoneValide(telephone)) erreur(400, "Numéro de téléphone invalide", "telephone");
     if (!SUJETS.includes(sujet)) erreur(400, "Sujet invalide", "sujet");
-    if (!message) erreur(400, "Décrivez votre demande", "message"); // RG5.2
+    if (!message) erreur(400, "Décrivez votre demande", "message");
     if (consentement !== true)
-        erreur(400, "Vous devez accepter la politique de confidentialité", "consentement"); // RG6.1
+        erreur(400, "Vous devez accepter la politique de confidentialité", "consentement");
 
     let idClient = null,
         idRes = null;
@@ -34,14 +34,14 @@ const creer = action(async (req, conn) => {
             idRes = r[0].idReservation;
         }
     }
-    // RG7.1 : demande enregistree dans la base
+    // Demande enregistree dans la base
     const [r] = await conn.query(
         `
         INSERT INTO demande_assistance (sujet, description, idClient, idReservation, nomComplet, email, telephone, dateConsentement)
         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
         [sujet, message, idClient, idRes, nomComplet, email, telephone || null]
     );
-    // RG7.2 : e-mail de confirmation qui resume la demande
+    // E-mail de confirmation qui resume la demande
     await envoyerEmail(
         email,
         "Votre demande au support Cara’Resto",

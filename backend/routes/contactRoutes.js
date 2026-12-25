@@ -3,6 +3,6 @@
 const router = require("express").Router();
 const { creer } = require("../controllers/contactController");
 
-router.post("/", creer); // « Envoyer mon message »
+router.post("/", creer);
 
 module.exports = router;

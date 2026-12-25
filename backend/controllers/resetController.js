@@ -1,4 +1,4 @@
-// Mot de passe oublie (p.48-49)
+// Mot de passe oublie
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const { action, erreur } = require("../services/transaction");
@@ -15,11 +15,10 @@ const motDePasseOublie = action(async (req, conn) => {
     if (!email) erreur(400, "Ce champ est obligatoire", "email");
     if (!emailValide(email)) erreur(400, "Veuillez saisir une adresse e-mail valide", "email");
     if (!confirmation) erreur(400, "Ce champ est obligatoire", "confirmationEmail");
-    // RG1
     if (email !== confirmation) erreur(400, "Les adresses e-mail ne correspondent pas", "confirmationEmail");
 
     const jeton = crypto.randomBytes(32).toString("hex");
-    // RG2.1 : lien valable 30 minutes
+    // Lien valable 30 minutes
     const [r] = await conn.query(
         "UPDATE utilisateur SET resetHash=?, resetExpiration=DATE_ADD(NOW(), INTERVAL 30 MINUTE) WHERE email=? AND statutCompte <> 'supprime'",
         [hash(jeton), email]
@@ -37,7 +36,7 @@ const motDePasseOublie = action(async (req, conn) => {
             `Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 30 minutes) :\n${lien}`
         );
     }
-    // RG2 : meme message que le compte existe ou non. Le jeton n'est JAMAIS renvoye ici.
+    // Meme message que le compte existe ou non. Le jeton n'est JAMAIS renvoye ici.
     return { data: { message: MESSAGE_ENVOI } };
 });
 
@@ -54,7 +53,6 @@ const reinitialiser = action(async (req, conn) => {
     );
     if (!r.length) erreur(400, "Ce lien n’est pas valide. Faites une nouvelle demande");
     const u = r[0];
-    // RG3
     if (!Number(u.valide)) {
         await conn.query(
             "UPDATE demande_reinitialisation SET resultat='lien_expire' WHERE email=? AND resultat='lien_envoye'",
@@ -62,7 +60,7 @@ const reinitialiser = action(async (req, conn) => {
         );
         erreur(400, "Ce lien a expiré. Faites une nouvelle demande");
     }
-    // RG4 : regle commune et different de l'ancien
+    // Regle commune et different de l'ancien
     const condition = conditionMotDePasse(motDePasse);
     if (condition) erreur(400, condition, "motDePasse");
     if (await bcrypt.compare(motDePasse, u.motDePasseHash))
@@ -70,7 +68,7 @@ const reinitialiser = action(async (req, conn) => {
     if (motDePasse !== confirmationMotDePasse)
         erreur(400, "Les mots de passe ne correspondent pas", "confirmationMotDePasse");
 
-    // RG5 : enregistre chiffre
+    // Enregistre chiffre
     await conn.query(
         "UPDATE utilisateur SET motDePasseHash=?, resetHash=NULL, resetExpiration=NULL WHERE idUtilisateur=?",
         [await bcrypt.hash(motDePasse, 12), u.idUtilisateur]

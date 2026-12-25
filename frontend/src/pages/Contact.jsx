@@ -35,16 +35,16 @@ export default function Contact() {
 
     const envoyer = formulaire.soumettre(
         v => ({
-            nomComplet: !v.nomComplet.trim() ? "Indiquez votre nom complet" : "", // RG1
-            email: !emailValide(v.email) ? "Adresse e-mail invalide" : "", // RG2
-            telephone: v.telephone && !telephoneValide(v.telephone) ? "Numéro de téléphone invalide" : "", // RG3
-            sujet: !v.sujet ? "Choisissez un sujet" : "", // RG4
-            message: !v.message.trim() ? "Décrivez votre demande" : "", // RG5
-            acceptation: !v.acceptation ? "Vous devez accepter l’utilisation de vos informations" : "" // RG6
+            nomComplet: !v.nomComplet.trim() ? "Indiquez votre nom complet" : "",
+            email: !emailValide(v.email) ? "Adresse e-mail invalide" : "",
+            telephone: v.telephone && !telephoneValide(v.telephone) ? "Numéro de téléphone invalide" : "",
+            sujet: !v.sujet ? "Choisissez un sujet" : "",
+            message: !v.message.trim() ? "Décrivez votre demande" : "",
+            acceptation: !v.acceptation ? "Vous devez accepter l’utilisation de vos informations" : ""
         }),
         async v => {
             const r = await api("/contact", "POST", { ...v, telephone: v.telephone || undefined });
-            setConfirmation(r.message); // RG7
+            setConfirmation(r.message);
             formulaire.setValeurs(vide); // les champs sont vidés
         }
     );

@@ -14,8 +14,7 @@ import {
     dateFr
 } from "../composants/commun";
 
-// RG9 : reservations, paiements, annulations, pannes et autorisations de stationnement.
-// Les reponses reprennent les regles de la charte et du cahier des charges.
+// Reservations, paiements, annulations, pannes et autorisations de stationnement.
 const FAQ = [
     [
         "Comment réserver une caravane ?",
@@ -46,7 +45,7 @@ const FAQ = [
         "Les impôts sur les emplacements temporaires sont versés directement aux agents compétents par le locataire de la caravane. Cara’Resto ne les encaisse pas."
     ]
 ];
-// Les 4 étapes de la maquette, en cas de panne (règle RG8)
+// Les 4 étapes de la maquette, en cas de panne
 const ETAPES_PANNE = [
     ["Signalez", "Décrivez la panne ou la difficulté par téléphone, WhatsApp ou avec le formulaire."],
     ["Diagnostic", "Le technicien analyse le problème avec vous."],
@@ -90,8 +89,8 @@ export default function SupportAssistance() {
         [confirmation, setConfirmation] = useState("");
     const mesDemandes = useDonnees(utilisateur?.role === "client" ? "/assistance" : null);
 
-    // Le lien « Questions fréquentes » du footer (RG2 de Zouheir) descend jusqu'à la partie
-    // id="questions-frequentes" ci-dessous : c'est géré pour toutes les pages dans App.jsx.
+    // Le lien « Questions fréquentes » du footer (Zouheir) descend jusqu'à la partie
+    // id="questions-frequentes" ci-dessous (géré dans App.jsx).
 
     const vide = {
         nomComplet: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : "",
@@ -104,21 +103,21 @@ export default function SupportAssistance() {
     const formulaire = useFormulaire(vide);
     const envoyer = formulaire.soumettre(
         v => ({
-            nomComplet: !v.nomComplet.trim() ? "Indiquez votre nom complet" : "", // RG1.2
-            email: !emailValide(v.email) ? "Adresse e-mail invalide" : "", // RG2.2
-            telephone: v.telephone && !telephoneValide(v.telephone) ? "Numéro de téléphone invalide" : "", // RG3.2
-            message: !v.message.trim() ? "Décrivez votre demande" : "", // RG5.2
-            consentement: !v.consentement ? "Vous devez accepter la politique de confidentialité" : "" // RG6.1
+            nomComplet: !v.nomComplet.trim() ? "Indiquez votre nom complet" : "",
+            email: !emailValide(v.email) ? "Adresse e-mail invalide" : "",
+            telephone: v.telephone && !telephoneValide(v.telephone) ? "Numéro de téléphone invalide" : "",
+            message: !v.message.trim() ? "Décrivez votre demande" : "",
+            consentement: !v.consentement ? "Vous devez accepter la politique de confidentialité" : ""
         }),
         async v => {
             const r = await api("/assistance", "POST", { ...v, telephone: v.telephone || undefined });
-            setConfirmation(r.message); // RG7.1
+            setConfirmation(r.message);
             formulaire.setValeurs(vide); // les champs du formulaire sont vides
             mesDemandes.recharger();
         }
     );
 
-    // RG10 : recherche par mot-cle
+    // Recherche par mot-cle
     const mot = q.trim().toLowerCase();
     const questions = FAQ.filter(([a, b]) => !mot || (a + " " + b).toLowerCase().includes(mot));
 
@@ -141,7 +140,7 @@ export default function SupportAssistance() {
                 </div>
             </section>
 
-            {/* Maquette : « En cas de problème, comment ça marche » (règle RG8.2) */}
+            {/* Maquette : « En cas de problème, comment ça marche » */}
             <section className="section">
                 <h2>En cas de problème, comment ça marche</h2>
                 <div className="steps">
@@ -161,7 +160,7 @@ export default function SupportAssistance() {
                     {questions.length === 0 && (
                         <p className="hint">Aucun résultat. Écrivez-nous avec le formulaire.</p>
                     )}
-                    {/* RG9.1 : un clic affiche la reponse, un nouveau clic la referme */}
+                    {/* Un clic affiche la reponse, un nouveau clic la referme */}
                     {questions.map(([a, b]) => (
                         <div className="faq-item" key={a}>
                             <button

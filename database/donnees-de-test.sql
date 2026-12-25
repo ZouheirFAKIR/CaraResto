@@ -1,9 +1,3 @@
--- =====================================================================
--- Cara'Resto : données de test
--- À exécuter APRÈS cararesto.sql.
--- Les valeurs viennent du cahier des charges (caravanes, catégories, prix),
--- sauf celles marquées "À CONFIRMER", absentes de nos documents.
--- =====================================================================
 
 SET NAMES utf8mb4;
 USE cararesto;

@@ -15,11 +15,11 @@ function aujourdHui() {
     const day = parts.find(p => p.type === "day").value;
     return `${year}-${month}-${day}`;
 }
-// Nombre de jours = (date de fin - date de debut) + 1 (p.28)
+// Nombre de jours = (date de fin - date de debut) + 1
 function jours(a, b) {
     return (Date.parse(b) - Date.parse(a)) / 86400000 + 1;
 }
-// Dates valides : debut pas dans le passe, fin pas avant le debut (p.29 RG1)
+// Dates valides : debut pas dans le passe, fin pas avant le debut
 function datesValides(dateDebut, dateFin) {
     return dateValide(dateDebut) && dateValide(dateFin) && dateDebut >= aujourdHui() && dateFin >= dateDebut;
 }
@@ -32,15 +32,14 @@ function repartition(total, n) {
     return Array.from({ length: n }, (_, i) => (base + (i < cents % n ? 1 : 0)) / 100);
 }
 // Montant de la remise d'un code promo.
-// Le document ne precise pas sur quelle base s'applique un pourcentage :
-// ici, sur la location + les options (avant remise).
+// Le pourcentage s'applique sur la location + les options (avant remise).
 function montantRemise(base, promo) {
     if (!promo) return 0;
     const v = Number(promo.valeurReduction);
     const r = promo.typeReduction === "pourcentage" ? (base * v) / 100 : v;
     return arrondi(Math.min(base, Math.max(0, r)));
 }
-// Total = (nombre de jours x prix par jour) + prix des options - remise (p.30 RG11)
+// Total = (nombre de jours x prix par jour) + prix des options - remise
 function calculTotal(nbJours, prixJournalier, prixOptions, promo) {
     const prixLocation = arrondi(nbJours * Number(prixJournalier));
     const montantOptions = arrondi(prixOptions.reduce((s, p) => s + Number(p), 0));
@@ -52,8 +51,8 @@ function calculTotal(nbJours, prixJournalier, prixOptions, promo) {
         total: arrondi(prixLocation + montantOptions - remiseMontant)
     };
 }
-// Echeancier : le document demande le montant et la date de chaque echeance (p.28, RG6.1)
-// sans fixer les dates. Choix : 1re echeance aujourd'hui, les suivantes reparties
+// Echeancier : montant et date de chaque echeance.
+// 1re echeance aujourd'hui, les suivantes reparties
 // avant la date de debut.
 function echeancier(total, n, delaiJours, debut = aujourdHui()) {
     const montants = repartition(total, n);

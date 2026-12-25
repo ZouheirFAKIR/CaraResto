@@ -1,17 +1,17 @@
-// Reservation (p.25-30), modification (Charte p.5-6 ; dossier Zouheir)
-// et annulation (Charte p.6 ; dossier Aboubakar)
+// Reservation (Khadija), modification (Zouheir)
+// et annulation (Aboubakar)
 const db = require("../config/db");
 const { aujourdHui, jours, datesValides, calculTotal, echeancier, arrondi } = require("../services/regles");
 const { emailValide, telephoneValide, nomValide, texte } = require("../services/validation");
 const { action, erreur } = require("../services/transaction");
 const { envoyerEmail } = require("../services/email");
 
-const ACTIVITES = ["Snack", "Café", "Crêperie", "Glacier", "Autre"]; // p.27
-const MSG_DATES = "Choisissez des dates valides."; // RG1.2
-const MSG_RESERVEE = "Cette caravane est déjà réservée sur ces dates."; // RG1.3
-const MSG_PROMO = "Ce code n’est pas valide."; // RG5.2
+const ACTIVITES = ["Snack", "Café", "Crêperie", "Glacier", "Autre"];
+const MSG_DATES = "Choisissez des dates valides.";
+const MSG_RESERVEE = "Cette caravane est déjà réservée sur ces dates.";
+const MSG_PROMO = "Ce code n’est pas valide.";
 
-// Reservation qui bloque la caravane : confirmee, ou en attente de paiement depuis moins de 30 min (RG8)
+// Reservation qui bloque la caravane : confirmee, ou en attente de paiement depuis moins de 30 min
 const BLOQUANTE = `(statut = 'confirmee' OR (statut = 'en_attente' AND dateCreation > DATE_SUB(NOW(), INTERVAL 30 MINUTE)))`;
 
 async function verifierConflit(conn, idCaravane, dateDebut, dateFin, verrouiller = false, exclure = 0) {
@@ -50,7 +50,7 @@ async function promoValide(conn, code) {
 async function optionsChoisies(conn, ids) {
     if (ids === undefined || ids === null) return [];
     if (!Array.isArray(ids) || !ids.every(Number.isInteger)) erreur(400, "Option invalide", "options");
-    const uniques = [...new Set(ids)]; // RG3 : chaque option ajoutee une seule fois
+    const uniques = [...new Set(ids)]; // Chaque option ajoutee une seule fois
     if (!uniques.length) return [];
     const [rows] = await conn.query(
         "SELECT idOption, nom, prix FROM option_location WHERE actif = TRUE AND prix IS NOT NULL AND idOption IN (?)",
@@ -76,7 +76,7 @@ async function calculer(
     );
     if (!caravanes.length) erreur(404, "Caravane introuvable");
     const caravane = caravanes[0];
-    // p.9 R3 : maintenance, reservee ou controle pas a jour => jamais disponible
+    // Maintenance, reservee ou controle pas a jour => jamais disponible
     if (caravane.statut !== "disponible" || !Number(caravane.controleAJour))
         erreur(409, "Cette caravane n’est pas disponible pour le moment.", "dateDebut");
     if (await verifierConflit(conn, idCaravane, dateDebut, dateFin, verrouiller, exclure))
@@ -101,7 +101,7 @@ async function calculer(
         promo
     );
     const delai = (Date.parse(dateDebut) - Date.parse(aujourdHui())) / 86400000;
-    // RG6.2 : moins de 7 jours avant le debut => paiement en 1 fois seulement
+    // Moins de 7 jours avant le debut => paiement en 1 fois seulement
     const plusieursFois = delai >= 7;
     return {
         caravane,
@@ -119,7 +119,7 @@ async function calculer(
     };
 }
 
-// RG1 : message de disponibilite
+// Message de disponibilite
 async function verifierDisponibilite(req, res) {
     try {
         const { idCaravane, dateDebut, dateFin } = req.query;
@@ -146,14 +146,14 @@ async function verifierDisponibilite(req, res) {
     }
 }
 
-// Recapitulatif calcule par le systeme (RG1.1, RG3, RG5, RG6.1, RG11)
+// Recapitulatif calcule par le systeme
 const devis = action(async (req, conn) => {
     const r = await calculer(conn, req.body);
     delete r.caravane;
     return { data: { ...r, promo: r.promo ? { code: r.promo.code, message: "Code appliqué" } : null } };
 });
 
-// Creation : appelee au clic sur "Confirmer et payer" ; la caravane est bloquee 30 minutes (RG8)
+// Creation : appelee au clic sur "Confirmer et payer" ; la caravane est bloquee 30 minutes
 const creerReservation = action(async (req, conn) => {
     const b = req.body;
     const typeActivite = b.typeActivite;
@@ -166,7 +166,6 @@ const creerReservation = action(async (req, conn) => {
         remarques = texte(b.remarques);
 
     if (!datesValides(b.dateDebut, b.dateFin)) erreur(400, MSG_DATES, "dateDebut");
-    // RG2.2
     if (!ACTIVITES.includes(typeActivite) || !Number.isInteger(idZone) || idZone <= 0)
         erreur(
             400,
@@ -175,7 +174,6 @@ const creerReservation = action(async (req, conn) => {
         );
     const [zones] = await conn.query("SELECT idZone, nom, ville FROM zone WHERE idZone = ?", [idZone]);
     if (!zones.length) erreur(400, "Choisissez un type d’activité et une zone.", "idZone");
-    // RG4.1 a RG4.3
     if (!nomValide(prenom)) erreur(400, "Indiquez votre prénom et votre nom.", "prenom");
     if (!nomValide(nom)) erreur(400, "Indiquez votre prénom et votre nom.", "nom");
     if (!emailValide(email)) erreur(400, "L’adresse e-mail doit contenir @ et une adresse valide.", "email");
@@ -183,7 +181,6 @@ const creerReservation = action(async (req, conn) => {
         erreur(400, "Vérifiez votre numéro de téléphone (10 chiffres).", "telephone");
     if (nomActivite.length > 100) erreur(400, "100 caractères au maximum", "nomActivite");
     if (remarques.length > 500) erreur(400, "500 caractères au maximum", "remarques");
-    // RG9.2
     if (b.conditionsAcceptees !== true)
         erreur(400, "Vous devez accepter les conditions de location.", "conditionsAcceptees");
 
@@ -250,7 +247,7 @@ const SELECT_RESERVATION = `
     JOIN caravane c ON r.idCaravane = c.idCaravane
     LEFT JOIN zone z ON z.idZone = r.idZone`;
 
-// Espace client : suivi des reservations (Charte p.6)
+// Espace client : suivi des reservations
 async function mesReservations(req, res) {
     try {
         const [reservations] = await db.query(
@@ -263,7 +260,7 @@ async function mesReservations(req, res) {
     }
 }
 
-// ---------- Modification (dossier Zouheir ; Charte p.5-6 : jusqu'a 48 h avant le debut) ----------
+// ---------- Modification (Zouheir) : jusqu'a 48 h avant le debut ----------
 async function chargerPourModification(conn, req) {
     const [rows] = await conn.query(
         `
@@ -277,7 +274,7 @@ async function chargerPourModification(conn, req) {
     // Precondition : reservation confirmee (ou en attente de paiement encore valide), non annulee
     const ouverte = r.statut === "confirmee" || (r.statut === "en_attente" && Number(r.bloqueeValide));
     if (!ouverte) erreur(409, "Cette réservation ne peut plus être modifiée.");
-    // A1 : moins de 48 heures avant le debut
+    // Moins de 48 heures avant le debut
     if (Number(r.delai) <= 172800) erreur(409, "Le délai pour modifier cette réservation est dépassé");
     return r;
 }
@@ -301,7 +298,7 @@ async function nouveauCalcul(conn, req, r) {
     );
 }
 
-// Etape 5 : recapitulatif ancien prix / nouveau prix
+// Recapitulatif : ancien prix / nouveau prix
 const apercuModification = action(async (req, conn) => {
     const r = await chargerPourModification(conn, req);
     const c = await nouveauCalcul(conn, req, r);
@@ -314,7 +311,7 @@ const apercuModification = action(async (req, conn) => {
     };
 });
 
-// Etapes 6 a 9 : confirmation, supplement ou remboursement de la difference
+// Confirmation : supplement ou remboursement de la difference
 const modifierReservation = action(async (req, conn) => {
     const r = await chargerPourModification(conn, req);
     const c = await nouveauCalcul(conn, req, r);
@@ -323,7 +320,7 @@ const modifierReservation = action(async (req, conn) => {
     if (r.statut === "confirmee" && difference !== 0) {
         if (process.env.NODE_ENV === "production" && process.env.PAYMENT_MODE !== "simulation")
             erreur(503, "Prestataire de paiement non configuré");
-        // Etape 7 : supplement paye par carte (simulation) ; A6 : difference remboursee
+        // Supplement paye par carte (simulation) ou difference remboursee
         await conn.query(
             "INSERT INTO paiement (montant, nbEcheances, datePaiement, statut, referenceTransaction, idReservation, typePaiement) VALUES (?, 1, NOW(), ?, ?, ?, ?)",
             [
@@ -380,7 +377,7 @@ const annulerReservation = action(async (req, conn) => {
     if (!r) erreur(404, "Réservation introuvable");
     if (!["en_attente", "confirmee"].includes(r.statut))
         erreur(409, "Cette réservation est déjà annulée ou terminée.");
-    // A2 dossier Aboubakar : delai de 24 heures depasse
+    // Delai de 24 heures depasse (Aboubakar)
     if (r.age >= 86400)
         erreur(409, "L’annulation n’est possible que dans les 24 heures qui suivent la réservation.");
     await conn.query("UPDATE reservation SET statut = 'annulee' WHERE idReservation = ?", [r.idReservation]);

@@ -1,6 +1,6 @@
 const { action, erreur } = require("../services/transaction");
 
-// Bouton "Appliquer" (p.29 RG5)
+// Bouton "Appliquer"
 const verifier = action(async (req, conn) => {
     const code = String(req.params.code || "");
     if (code.length < 3 || code.length > 20) erreur(404, "Ce code n’est pas valide.", "codePromo");

@@ -34,9 +34,9 @@ export default function Catalogue() {
             });
     }, [parametres]);
 
-    // RG1 : l'utilisateur choisit un ou plusieurs critères et clique sur « Filtrer »
+    // L'utilisateur choisit un ou plusieurs critères et clique sur « Filtrer »
     const filtrer = formulaire.soumettre(
-        // RG1.4 : une date de début passée est refusée
+        // Une date de début passée est refusée
         v => ({ date: v.date && v.date < aujourdhui() ? "Choisissez une date à venir" : "" }),
         async v => {
             const criteres = {};
@@ -86,7 +86,7 @@ export default function Catalogue() {
                 </button>
             </form>
             <Message erreur={erreur} />
-            {/* RG2 : seulement les caravanes « Disponible » ; RG3 : message si aucune ne correspond */}
+            {/* Seulement les caravanes « Disponible » ; message si aucune ne correspond */}
             {liste &&
                 !erreur &&
                 (liste.length ? (

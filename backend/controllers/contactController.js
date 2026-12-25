@@ -1,4 +1,4 @@
-// Page Contact (p.12-13)
+// Page Contact 
 const { action, erreur } = require("../services/transaction");
 const { emailValide, telephoneValide, texte } = require("../services/validation");
 const { envoyerEmail } = require("../services/email");
@@ -17,16 +17,15 @@ const creer = action(async (req, conn) => {
     const message = texte(req.body.message);
     const { sujet, acceptation } = req.body;
 
-    if (!nomComplet || nomComplet.length > 150) erreur(400, "Indiquez votre nom complet", "nomComplet"); // RG1
-    if (!emailValide(email)) erreur(400, "Adresse e-mail invalide", "email"); // RG2
-    if (telephone && !telephoneValide(telephone)) erreur(400, "Numéro de téléphone invalide", "telephone"); // RG3
-    if (!SUJETS[sujet]) erreur(400, "Choisissez un sujet", "sujet"); // RG4
-    if (!message) erreur(400, "Décrivez votre demande", "message"); // RG5
+    if (!nomComplet || nomComplet.length > 150) erreur(400, "Indiquez votre nom complet", "nomComplet");
+    if (!emailValide(email)) erreur(400, "Adresse e-mail invalide", "email");
+    if (telephone && !telephoneValide(telephone)) erreur(400, "Numéro de téléphone invalide", "telephone");
+    if (!SUJETS[sujet]) erreur(400, "Choisissez un sujet", "sujet");
+    if (!message) erreur(400, "Décrivez votre demande", "message");
     if (message.length > 1000) erreur(400, "1 000 caractères au maximum", "message");
     if (acceptation !== true)
-        erreur(400, "Vous devez accepter l’utilisation de vos informations", "acceptation"); // RG6
+        erreur(400, "Vous devez accepter l’utilisation de vos informations", "acceptation");
 
-    // RG7
     const [r] = await conn.query(
         "INSERT INTO demande_contact (nomComplet, email, telephone, sujet, message, dateConsentement) VALUES (?, ?, ?, ?, ?, NOW())",
         [nomComplet, email, telephone || null, sujet, message]

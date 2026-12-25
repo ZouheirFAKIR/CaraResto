@@ -1,4 +1,4 @@
-// Page Créer un compte (cahier des charges d'Aboubakar, partie 2)
+// Page Créer un compte (cahier des charges d'Aboubakar)
 import React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -42,29 +42,29 @@ export default function CreerCompte() {
                 : !nomValide(v.prenom)
                   ? "Indiquez votre prénom (lettres uniquement, 2 à 50 caractères)"
                   : "",
-            // RG3 : 10 chiffres
+            // 10 chiffres
             telephone: !v.telephone
                 ? OBLIGATOIRE
                 : !telephoneValide(v.telephone)
                   ? "Veuillez saisir un numéro de téléphone valide (10 chiffres)"
                   : "",
             profil: !v.profil ? OBLIGATOIRE : "",
-            // RG2 : adresse e-mail valide (le serveur vérifie aussi qu'elle n'est pas déjà utilisée)
+            // Adresse e-mail valide (le serveur vérifie aussi qu'elle n'est pas déjà utilisée)
             email: !v.email
                 ? OBLIGATOIRE
                 : !emailValide(v.email)
                   ? "Veuillez saisir une adresse e-mail valide"
                   : "",
-            // RG4 : règle des mots de passe
+            // Règle des mots de passe
             motDePasse: !v.motDePasse ? OBLIGATOIRE : conditionMotDePasse(v.motDePasse) || "",
-            // RG5 : case obligatoire, jamais cochée à l'avance
+            // Case obligatoire, jamais cochée à l'avance
             acceptation: !v.acceptation
                 ? "Vous devez accepter les informations légales et la politique de confidentialité"
                 : ""
         }),
         async v => {
             const reponse = await api("/auth/inscription", "POST", { ...v, email: v.email.trim() });
-            // RG6 : l'utilisateur est connecté et arrive dans son espace client
+            // L'utilisateur est connecté et arrive dans son espace client
             memoriserConnexion(reponse, false, setUtilisateur);
             naviguer(pageApresConnexion(reponse.utilisateur, parametres.get("retour")));
         }

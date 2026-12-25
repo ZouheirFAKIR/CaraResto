@@ -1,7 +1,7 @@
 const db = require("../config/db");
 
 // Erreur metier : status HTTP, message exact du cahier des charges,
-// et champ concerne (pour afficher le message sous le champ, p.30 RG12).
+// et champ concerne (pour afficher le message sous le champ).
 function erreur(status, message, champ) {
     throw Object.assign(new Error(message), { status, champ });
 }
